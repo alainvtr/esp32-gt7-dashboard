@@ -1,3 +1,4 @@
+// 29/11/2026 15:30 - Bandeau des ecrans BOITE / MOTEUR / SUSPENSION : nom de la voiture (fiche voiture) au lieu de son code quand il est connu
 // 11/11/2026 15:45 - analysisText deplacee dans RaceEngineerScreen.inc (inclus avant), partagee avec l'ecran ingenieur
 // 08/11/2026 20:45 - BOITE : 4 lignes de verdict (vitesse max, etagement, virage lent, passages), une action chiffree en valeurs de rapport, tableau AVANT / MAINTENANT reduit ; MOTEUR : rapports recus du jeu et retombee a chaque passage (a comparer a la fiche GT7)
 // 06/11/2026 02:05 - BOITE : etagement (chute de regime a chaque passage, virage le plus lent) et bouton MOTEUR ; nouvel ecran MOTEUR de saisie des regimes de couple max et de puissance max (par voiture)
@@ -123,7 +124,7 @@ void drawAnalysisTitle(const char *title)
 	tft.setTextColor(TFT_WHITE, TFT_BLACK);
 	tft.drawString(title, ENG_TITLE_X, ENG_TITLE_Y, 4);
 	tft.setTextColor(tft.color565(140, 140, 140), TFT_BLACK);
-	tft.drawString(String("Car ") + currentCarCode, ENG_CAR_X + 60, ENG_TITLE_Y, 2);
+	tft.drawString(carLabel(), ENG_CAR_X + 60, ENG_TITLE_Y, 2);
 }
 
 void drawAnalysisButtons(const char *resetLabel, int pressedButton)

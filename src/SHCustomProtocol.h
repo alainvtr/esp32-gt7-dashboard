@@ -1,3 +1,4 @@
+// 29/11/2026 15:30 - Fiches voitures (CarData) : demandees au retour en piste (une fois par voiture et par mise sous tension), encart "fiche recuperee" au centre, ecran d'ecart OUI / NON a l'arret ; mode demo : voiture 3352 (GR Supra Racing Concept) pour essayer
 // 11/11/2026 15:45 - Retour en piste : la session continue (ingenieur, boite, suspension) ; nouvelle session seulement apres FAIT ou changement de voiture
 // 08/11/2026 20:45 - Stand : tour d'entree = tour du debut du ralentissement (ligne franchie dans la voie des stands) ; la boite ignore les tours d'entree et de sortie ; lacet transmis a la boite (virage le plus lent)
 // 06/11/2026 16:05 - Conseil de repartition de freinage en roulant (BrakeHint), remis a zero au retour en piste ; mode demo : sous-virage au freinage plus marque (80 %) pour le faire apparaitre
@@ -59,6 +60,7 @@
 #include "dashboard/GearboxTrace.h"
 #include "dashboard/SuspensionTrace.h"
 #include "dashboard/BrakeHint.h"
+#include "dashboard/CarData.h"
 #if defined(BOARD_RGB_LED_BLUE_PIN)
 #include "dashboard/ShiftLed.h"
 #endif
@@ -319,6 +321,7 @@ private:
 		Gearbox,	// boite (appui sur le rapport engage a l'arret)
 		Engine,	// regimes moteur de la voiture (bouton MOTEUR de l'ecran BOITE)
 		Suspension,	// releves de suspension (appui sur TYRE TEMP a l'arret)
+		CarSheet,	// ecart entre la fiche voiture du site et le HUD (OUI / NON), a l'arret
 	};
 
 	static constexpr unsigned long SETTINGS_TIMEOUT_MS = 15000UL;
@@ -339,6 +342,21 @@ private:
 	BrakeHint brakeHint;	// repartition de freinage en roulant (ligne F de HANDLING)
 	float currentSpeedKmh = 0.0f;
 	int32_t currentCarCode = 0;
+
+	// Fiches voitures telechargees (voir dashboard/CarData.h et CarDataScreens.inc).
+	CarData carData;
+	CarData::Sheet carSheet_;	// fiche memorisee de la voiture en piste
+	int32_t carSheetCode_ = -1;	// voiture de carSheet_ (-1 : pas encore lue)
+	bool carSheetKnown_ = false;
+	uint8_t bopView_ = CarData::BOP_M;	// BoP affiche par l'ingenieur
+	bool carDataPending_ = false;	// ecart a soumettre (OUI / NON) au prochain arret
+	CarData::Sheet carDataPendingSheet_;
+	CarData::Values carDataPendingCurrent_;
+	bool carDataBannerActive_ = false;	// encart "fiche recuperee" au centre du cadran
+	bool carDataBannerNeedsDraw_ = false;
+	uint32_t carDataBannerStart_ = 0;
+	char carDataBannerName_[32] = "";
+	char carDataBannerVersion_[8] = "";
 #if defined(BOARD_RGB_LED_BLUE_PIN)
 	ShiftLed shiftLed;
 #endif
@@ -634,6 +652,7 @@ public:
 #endif
 		loadDashboardPreferences();
 		engineer.begin();
+		carData.begin();
 		tft.setRotation(DASHBOARD_DISPLAY_ROTATION);
 		tft.setBrightness(normalBrightness());
 		currentBrightness = normalBrightness();
@@ -1318,6 +1337,8 @@ public:
 				handling.resetSession();
 				brakeHint.reset(handling);
 			}
+			// Fiche de la voiture sur le site (une fois par voiture et par mise sous tension).
+			carData.request(currentCarCode);
 			if (carChanged)
 			{
 				engineer.selectCar(currentCarCode);
@@ -1378,7 +1399,8 @@ public:
 		static constexpr uint32_t DEMO_STOP_PERIOD_MS = 36000;
 		static constexpr uint32_t DEMO_STOP_MS = 6000;
 		const bool demoStopped = now % DEMO_STOP_PERIOD_MS >= DEMO_STOP_PERIOD_MS - DEMO_STOP_MS;
-		currentCarCode = 1234;	// voiture fictive (transmission memorisee pour elle)
+		// Voiture reelle pour essayer les fiches : GR Supra Racing Concept '18 (Gr.3).
+		currentCarCode = 3352;
 
 		const float cycle = (now % 12000) / 12000.0f;
 		const float gearPos = cycle * 6.0f;
@@ -1540,6 +1562,8 @@ public:
 			screenSleeping = false;
 			screenOffByUser = false;
 			forceUpdate = true;
+			// Demande de la fiche, comme a un retour en piste.
+			carData.request(currentCarCode);
 		}
 	}
 
@@ -1564,6 +1588,8 @@ public:
 		updateGT7GameState();
 #endif
 #endif
+
+		updateCarData();
 
 #if defined(BOARD_RGB_LED_BLUE_PIN)
 		// LED eteinte hors course (pas de telemetrie) et ecran en veille.
@@ -1625,7 +1651,9 @@ public:
 		if (connectingScreenActive)
 			redrawDashboard();
 
+		const bool fullRedraw = forceUpdate;
 		drawRadarDashboard(static_cast<DashboardState &>(*this), forceUpdate);
+		drawCarDataBannerIfNeeded(fullRedraw);
 
 		forceUpdate = false;
 	}
@@ -1635,6 +1663,7 @@ public:
 #include "dashboard/themes/RadarTheme.inc"
 #include "dashboard/RaceEngineerScreen.inc"
 #include "dashboard/AnalysisScreens.inc"
+#include "dashboard/CarDataScreens.inc"
 
 	void drawTouchCalibrationHint(bool confirm)
 	{
@@ -2082,6 +2111,10 @@ public:
 		{
 			drawSuspensionScreen(pressedButton);
 		}
+		else if (settingsScreen == SettingsScreen::CarSheet)
+		{
+			drawCarSheetScreen(pressedButton);
+		}
 
 		tft.setTextDatum(TL_DATUM);
 	}
@@ -2214,6 +2247,10 @@ public:
 		{
 			return analysisButtonAtTouch();
 		}
+		else if (settingsScreen == SettingsScreen::CarSheet)
+		{
+			return carSheetButtonAtTouch();
+		}
 		return -1;
 	}
 
@@ -2284,6 +2321,10 @@ public:
 		else if (isAnalysisScreen())
 		{
 			activateAnalysisButton(button);
+		}
+		else if (settingsScreen == SettingsScreen::CarSheet)
+		{
+			activateCarSheetButton(button);
 		}
 	}
 
@@ -2389,8 +2430,8 @@ public:
 		{
 			// Pas de fermeture automatique pour l'ingenieur, la boite et la suspension :
 			// on les lit a l'arret (ou au garage) aussi longtemps que voulu ; ils se
-			// ferment quand la voiture repart.
-			if (!isAnalysisScreen() &&
+			// ferment quand la voiture repart. De meme pour la question OUI / NON.
+			if (!isAnalysisScreen() && settingsScreen != SettingsScreen::CarSheet &&
 				!isTouched && settingsLastInteractionTime != 0 &&
 				millis() - settingsLastInteractionTime >= SETTINGS_TIMEOUT_MS)
 			{

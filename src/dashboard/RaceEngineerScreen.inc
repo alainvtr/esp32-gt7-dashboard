@@ -1,3 +1,4 @@
+// 29/11/2026 15:30 - Bandeau : pastille BoP H / M / B (appui = type suivant) avec puissance, poids et poids sur l'AV de la fiche voiture, a la place de "Car <code>" (garde sans fiche)
 // 11/11/2026 15:45 - Ligne Braquage (Y/N hors limite / a la limite, braquage en trop) sous le tableau F/L/M/S
 // 06/11/2026 16:05 - RAZ / FAIT remettent aussi a zero le conseil de freinage en roulant
 // 06/11/2026 01:45 - Bouton FAIT (conseil applique ; pour la repartition de freinage, reglee en piste, FAIT fait aussi la RAZ) ; appuyer de nouveau l'annule ; 3 boutons en bas
@@ -126,8 +127,8 @@ void drawRaceEngineerScreen(int pressedButton)
 	tft.setTextDatum(ML_DATUM);
 	tft.setTextColor(TFT_WHITE, TFT_BLACK);
 	tft.drawString("INGENIEUR", ENG_TITLE_X, ENG_TITLE_Y, 4);
-	tft.setTextColor(grey, TFT_BLACK);
-	tft.drawString(String("Car ") + engineer.carCode(), ENG_CAR_X, ENG_TITLE_Y, 2);
+	// Pastille BoP H / M / B et valeurs de la fiche voiture (sinon "Car <code>").
+	drawEngineerCarInfo(pressedButton);
 	static const char *const driveLabels[ENG_DRIVE_BUTTON_COUNT] = {"FR", "MR", "RR", "FF/4WD"};
 	for (int i = 0; i < ENG_DRIVE_BUTTON_COUNT; ++i)
 	{
@@ -237,6 +238,8 @@ int raceEngineerButtonAtTouch() const
 		if (touchInside(engineerDriveButtonX(i), ENG_DRIVE_BUTTON_Y,
 				ENG_DRIVE_BUTTON_WIDTH, ENG_DRIVE_BUTTON_HEIGHT))
 			return i;
+	if (touchInsideEngineerBop())
+		return ENG_BUTTON_BOP;
 	if (touchInside(ENG_DONE_X, ENG_BUTTON_Y, ENG_DONE_WIDTH, ENG_BUTTON_HEIGHT) &&
 		engineerDoneAvailable(engineer.analyze(RaceEngineer::summarize(handling))))
 		return ENG_BUTTON_DONE;
@@ -252,6 +255,11 @@ void activateRaceEngineerButton(int button)
 	if (button >= 0 && button < ENG_DRIVE_BUTTON_COUNT)
 	{
 		engineer.setDrivetrain(static_cast<RaceEngineer::Drivetrain>(button + 1));
+		drawSettingsScreen();
+	}
+	else if (button == ENG_BUTTON_BOP)
+	{
+		cycleEngineerBop();
 		drawSettingsScreen();
 	}
 	else if (button == ENG_BUTTON_RESET)

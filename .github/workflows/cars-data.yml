@@ -1,10 +1,11 @@
-# 29/11/2026 15:35 - Creation : robot hebdomadaire de mise a jour des fiches voitures
+# 29/11/2026 15:30 - Passage au vendredi 00:00 UTC (01:00 a Paris en hiver, 02:00 en ete) : les mises a jour de GT7 sortent plutot le jeudi
+# 29/11/2026 14:55 - Creation : robot hebdomadaire de mise a jour des fiches voitures
 #                    Gr.1 a Gr.4 lues par le HUD (branche "cars-data")
 name: Mise a jour des fiches voitures
 
 on:
   schedule:
-    - cron: "17 5 * * 1"   # chaque lundi a 05:17 UTC (06:17 a Paris en hiver)
+    - cron: "0 0 * * 5"    # chaque vendredi a 00:00 UTC = 01:00 a Paris en hiver (02:00 en ete)
   workflow_dispatch:        # bouton "Run workflow" pour un lancement a la main
 
 permissions:

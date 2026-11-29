@@ -1,3 +1,4 @@
+// 29/11/2026 15:30 - Rapport engage et vitesse non redessines pendant l'encart "fiche voiture recuperee" (3 s, centre du cadran)
 // 06/11/2026 16:05 - Ligne F de HANDLING : conseil de repartition de freinage ("F 0.82 >AR", ambre) pendant quelques secondes
 // 27/10/2026 19:30 - Nettoyage (theme Radar seul) : plus de liberation des sprites pour l'apercu de theme (menu supprime) ; couleurs de temperature des pneus reprises de l'ancien ClassicTheme.inc
 // 25/10/2026 21:00 - Case FUEL : debit et unite "%/m" sur une seule ligne (valeur police 1 x1,2), bas des textes aligne sur celui du pourcentage
@@ -977,13 +978,17 @@ static constexpr int LAP_STRIP_CELLS_X = LAP_STRIP_X +
 
 		// La police 7 segments n'a que des chiffres: "N" et "R" y seraient invisibles.
 		// Pour une lettre, on passe en police 4 agrandie (meme zone de 88 x 56 px).
-		const bool gearIsLetter = state.gear.length() > 0 && !isDigit(state.gear[0]);
-		drawRadarValue(CENTER_COL_X + 36, 63, 88, 56, state.gear, "radarGear",
-			TFT_WHITE, gearIsLetter ? 4 : 7, MC_DATUM, redraw,
-			gearIsLetter ? 2.0f : 0.98f, gearIsLetter ? 2.0f : 1.0f);
-		drawRadarValueBuffered(CENTER_COL_X + 35, 121, 90, 39, state.speed, "radarSpeed",
-			TFT_WHITE, 7, MC_DATUM, redraw, speedSprite, speedSpriteCreated,
-			0.66f, 0.72f);
+		// Encart "fiche voiture recuperee" (3 s) par-dessus : rapport et vitesse en attente.
+		if (!carDataBannerActive_)
+		{
+			const bool gearIsLetter = state.gear.length() > 0 && !isDigit(state.gear[0]);
+			drawRadarValue(CENTER_COL_X + 36, 63, 88, 56, state.gear, "radarGear",
+				TFT_WHITE, gearIsLetter ? 4 : 7, MC_DATUM, redraw,
+				gearIsLetter ? 2.0f : 0.98f, gearIsLetter ? 2.0f : 1.0f);
+			drawRadarValueBuffered(CENTER_COL_X + 35, 121, 90, 39, state.speed, "radarSpeed",
+				TFT_WHITE, 7, MC_DATUM, redraw, speedSprite, speedSpriteCreated,
+				0.66f, 0.72f);
+		}
 		const int displayedRpm = ((state.engineRpm + 25) / 50) * 50;
 		drawRadarValue(RADAR_CENTER_X - RPM_VALUE_WIDTH / 2, RPM_VALUE_Y,
 			RPM_VALUE_WIDTH, RPM_VALUE_HEIGHT, String(displayedRpm), "radarRpm",
