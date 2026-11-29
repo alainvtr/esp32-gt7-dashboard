@@ -1,0 +1,11 @@
+id=2157
+name=V8 Vantage Gr.4
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=7000
+rpm_trq=5000
+bal_f=50
+h=316,1355
+m=316,1355
+l=316,1355

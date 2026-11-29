@@ -1,0 +1,11 @@
+id=3397
+name=CLK-LM '98
+ver=1.72
+grp=2
+dt=MR
+rpm_pwr=8500
+rpm_trq=7000
+bal_f=49
+h=590,940
+m=590,940
+l=590,940

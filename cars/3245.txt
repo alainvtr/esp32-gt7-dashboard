@@ -1,0 +1,11 @@
+id=3245
+name=M4 Gr.4
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=5700
+rpm_trq=2000
+bal_f=52
+h=332,1415
+m=332,1415
+l=332,1415

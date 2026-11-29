@@ -1,0 +1,11 @@
+id=1563
+name=Mégane Trophy '11
+ver=1.72
+grp=4
+dt=MR
+rpm_pwr=7500
+rpm_trq=5000
+bal_f=48
+h=296,1190
+m=296,1190
+l=296,1190

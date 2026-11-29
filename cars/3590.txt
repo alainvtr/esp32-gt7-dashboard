@@ -1,0 +1,11 @@
+id=3590
+name=ELANTRA N TC '24
+ver=1.72
+grp=4
+dt=FF
+rpm_pwr=7000
+rpm_trq=3500
+bal_f=59
+h=305,1290
+m=305,1290
+l=305,1290

@@ -1,0 +1,11 @@
+id=3188
+name=SRT Tomahawk VGT (Gr.1)
+ver=1.72
+grp=1
+dt=MR
+rpm_pwr=9200
+rpm_trq=7500
+bal_f=45
+h=597,995
+m=597,995
+l=597,995

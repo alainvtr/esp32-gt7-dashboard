@@ -1,0 +1,11 @@
+id=3192
+name=SLS AMG Gr.4
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=7000
+rpm_trq=5000
+bal_f=47
+h=335,1426
+m=335,1426
+l=335,1426

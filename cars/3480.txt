@@ -1,0 +1,11 @@
+id=3480
+name=Swift Sport Gr.4
+ver=1.72
+grp=4
+dt=FF
+rpm_pwr=6500
+rpm_trq=4500
+bal_f=60
+h=273,1079
+m=273,1079
+l=273,1079

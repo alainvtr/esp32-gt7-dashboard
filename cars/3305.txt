@@ -1,0 +1,11 @@
+id=3305
+name=Beetle Gr.3
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=8400
+rpm_trq=6500
+bal_f=52
+h=486,1295
+m=486,1305
+l=486,1305

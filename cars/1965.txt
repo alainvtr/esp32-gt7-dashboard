@@ -1,0 +1,11 @@
+id=1965
+name=R18 TDI '11
+ver=1.72
+grp=1
+dt=MR
+rpm_pwr=4800
+rpm_trq=3500
+bal_f=46
+h=540,900
+m=540,900
+l=540,900

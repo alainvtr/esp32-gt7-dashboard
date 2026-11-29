@@ -1,0 +1,11 @@
+id=2166
+name=4C Gr.4
+ver=1.72
+grp=4
+dt=MR
+rpm_pwr=7000
+rpm_trq=4500
+bal_f=41
+h=279,1075
+m=279,1075
+l=279,1075

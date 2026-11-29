@@ -1,0 +1,11 @@
+id=3235
+name=NSX Gr.3
+ver=1.72
+grp=3
+dt=MR
+rpm_pwr=7500
+rpm_trq=3000
+bal_f=42
+h=501,1300
+m=501,1300
+l=501,1300

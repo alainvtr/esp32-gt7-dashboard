@@ -1,0 +1,11 @@
+id=1466
+name=GT-R GT500 '08
+ver=1.72
+grp=2
+dt=FR
+rpm_pwr=7000
+rpm_trq=4500
+bal_f=50
+h=535,1135
+m=535,1135
+l=535,1135

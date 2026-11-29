@@ -1,0 +1,11 @@
+id=3262
+name=86 Gr.4
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=7000
+rpm_trq=6500
+bal_f=55
+h=313,1300
+m=313,1300
+l=313,1300

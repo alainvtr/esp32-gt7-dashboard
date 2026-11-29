@@ -1,0 +1,11 @@
+id=3238
+name=RCZ Gr.3
+ver=1.72
+grp=3
+dt=MR
+rpm_pwr=7500
+rpm_trq=3500
+bal_f=44
+h=481,1220
+m=481,1220
+l=481,1220

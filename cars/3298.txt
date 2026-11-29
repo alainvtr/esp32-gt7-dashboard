@@ -1,0 +1,11 @@
+id=3298
+name=TT Cup '16
+ver=1.72
+grp=4
+dt=FF
+rpm_pwr=6500
+rpm_trq=1500
+bal_f=60
+h=302,1190
+m=302,1190
+l=302,1190

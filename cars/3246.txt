@@ -1,0 +1,11 @@
+id=3246
+name=Veyron Gr.4
+ver=1.72
+grp=4
+dt=4WD
+rpm_pwr=6000
+rpm_trq=2500
+bal_f=45
+h=356,1650
+m=356,1650
+l=356,1650

@@ -1,0 +1,11 @@
+id=2101
+name=TS030 Hybrid '12
+ver=1.72
+grp=1
+dt=MR
+rpm_pwr=10000
+rpm_trq=6000
+bal_f=47
+h=537,955
+m=537,955
+l=537,955

@@ -1,0 +1,11 @@
+id=3477
+name=Silvia spec-R Aero (S15) Touring Car
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=7200
+rpm_trq=7200
+bal_f=55
+h=306,1175
+m=306,1175
+l=306,1175

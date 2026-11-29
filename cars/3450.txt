@@ -1,0 +1,11 @@
+id=3450
+name=GT-R NISMO GT3 '18
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=6500
+rpm_trq=3500
+bal_f=53
+h=498,1355
+m=498,1350
+l=498,1350

@@ -1,0 +1,11 @@
+id=3224
+name=Mercedes-AMG GT3 '16
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=6700
+rpm_trq=4500
+bal_f=49
+h=467,1325
+m=467,1325
+l=467,1330

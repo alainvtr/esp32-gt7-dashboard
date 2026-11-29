@@ -1,0 +1,11 @@
+id=1425
+name=Ford GT LM Spec II Test Car
+ver=1.72
+grp=3
+dt=MR
+rpm_pwr=6500
+rpm_trq=4000
+bal_f=43
+h=461,1245
+m=461,1245
+l=461,1245

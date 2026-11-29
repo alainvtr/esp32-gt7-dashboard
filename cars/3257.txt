@@ -1,0 +1,11 @@
+id=3257
+name=650S Gr.4
+ver=1.72
+grp=4
+dt=MR
+rpm_pwr=7500
+rpm_trq=6000
+bal_f=44
+h=324,1364
+m=324,1364
+l=324,1364

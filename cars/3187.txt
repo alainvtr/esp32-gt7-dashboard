@@ -1,0 +1,11 @@
+id=3187
+name=Alpine VGT '17
+ver=1.72
+grp=1
+dt=RR
+rpm_pwr=8000
+rpm_trq=5000
+bal_f=47
+h=585,950
+m=585,950
+l=585,950

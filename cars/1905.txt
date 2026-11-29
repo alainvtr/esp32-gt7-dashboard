@@ -1,0 +1,11 @@
+id=1905
+name=GT-R NISMO GT3 '13
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=6500
+rpm_trq=3500
+bal_f=55
+h=516,1300
+m=516,1300
+l=516,1300

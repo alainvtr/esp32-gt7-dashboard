@@ -1,0 +1,11 @@
+id=3310
+name=Cayman GT4 Clubsport '16
+ver=1.72
+grp=4
+dt=MR
+rpm_pwr=7500
+rpm_trq=5000
+bal_f=46
+h=308,1364
+m=308,1364
+l=308,1364

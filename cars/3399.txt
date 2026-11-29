@@ -1,0 +1,11 @@
+id=3399
+name=GR Supra Race Car '19
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=5800
+rpm_trq=2500
+bal_f=50
+h=316,1391
+m=316,1391
+l=316,1391

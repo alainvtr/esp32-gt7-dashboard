@@ -1,0 +1,11 @@
+id=3231
+name=Scirocco Gr.4
+ver=1.72
+grp=4
+dt=FF
+rpm_pwr=7000
+rpm_trq=4000
+bal_f=60
+h=287,1150
+m=287,1150
+l=287,1150

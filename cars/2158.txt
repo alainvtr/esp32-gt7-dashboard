@@ -1,0 +1,11 @@
+id=2158
+name=458 Italia GT3 '13
+ver=1.72
+grp=3
+dt=MR
+rpm_pwr=9000
+rpm_trq=6000
+bal_f=42
+h=456,1335
+m=456,1340
+l=456,1335

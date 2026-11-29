@@ -1,0 +1,11 @@
+id=3223
+name=Viper SRT GT3-R '15
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=6000
+rpm_trq=5000
+bal_f=49
+h=482,1300
+m=482,1290
+l=482,1290

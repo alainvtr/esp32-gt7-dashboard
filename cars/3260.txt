@@ -1,0 +1,11 @@
+id=3260
+name=Mégane Gr.4
+ver=1.72
+grp=4
+dt=FF
+rpm_pwr=6500
+rpm_trq=4000
+bal_f=65
+h=294,1215
+m=294,1215
+l=294,1215

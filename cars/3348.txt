@@ -1,0 +1,11 @@
+id=3348
+name=NSX CONCEPT-GT '16
+ver=1.72
+grp=2
+dt=MR
+rpm_pwr=8500
+rpm_trq=5000
+bal_f=48
+h=612,1049
+m=612,1049
+l=612,1049

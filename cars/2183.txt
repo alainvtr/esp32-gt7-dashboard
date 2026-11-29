@@ -1,0 +1,11 @@
+id=2183
+name=Corvette C7 Gr.3
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=6000
+rpm_trq=3500
+bal_f=50
+h=487,1300
+m=487,1300
+l=487,1300

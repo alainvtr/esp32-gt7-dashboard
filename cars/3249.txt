@@ -1,0 +1,11 @@
+id=3249
+name=Viper Gr.4
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=6400
+rpm_trq=5000
+bal_f=49
+h=331,1400
+m=331,1400
+l=331,1400

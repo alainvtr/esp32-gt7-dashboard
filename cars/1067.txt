@@ -1,0 +1,11 @@
+id=1067
+name=XJR-9 '88
+ver=1.72
+grp=1
+dt=MR
+rpm_pwr=7200
+rpm_trq=5500
+bal_f=41
+h=653,894
+m=653,894
+l=653,894

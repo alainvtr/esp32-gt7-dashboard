@@ -1,0 +1,124 @@
+# Fiches voitures GT7 Gr.1-4 - BoP version 1.72
+# code | groupe | transmission | BoP GT Engine | nom
+116 | Gr.2 | MR | oui | GT-One (TS020) '99
+140 | Gr.3 | MR | oui | NSX GT500 '00
+216 | Gr.2 | MR | oui | McLaren F1 GTR Race Car '97
+296 | Gr.1 | MR | oui | 787B '91
+365 | Gr.4 | 4WD | oui | 155 2.5 V6 TI '93
+485 | Gr.3 | FR | oui | GT-R GT500 '99
+954 | Gr.1 | MR | oui | R92CP '92
+998 | Gr.1 | MR | oui | Sauber Mercedes C9 '89
+1040 | Gr.3 | MR | oui | Ford GT LM Race Car Spec II
+1067 | Gr.1 | MR | oui | XJR-9 '88
+1425 | Gr.3 | MR | oui | Ford GT LM Spec II Test Car
+1466 | Gr.2 | FR | oui | GT-R GT500 '08
+1470 | Gr.3 | FR | oui | Supra GT500 '97
+1510 | Gr.2 | MR | oui | NSX GT500 '08
+1516 | Gr.2 | FR | oui | SC430 GT500 '08
+1563 | Gr.4 | MR | oui | Mégane Trophy '11
+1646 | Gr.1 | MR | oui | 908 HDi FAP '10
+1797 | Gr.3 | FR | oui | SLS AMG GT3 '11
+1902 | Gr.3 | FR | oui | Z4 GT3 '11
+1904 | Gr.3 | FR | oui | M3 GT '11
+1905 | Gr.3 | FR | oui | GT-R NISMO GT3 '13
+1965 | Gr.1 | MR | oui | R18 TDI '11
+1984 | Gr.3 | MR | oui | McLaren F1 GTR - BMW '95
+2101 | Gr.1 | MR | oui | TS030 Hybrid '12
+2127 | Gr.1 | 4WD | oui | GT-R LM NISMO '15
+2131 | Gr.3 | FR | oui | V12 Vantage GT3 '12
+2143 | Gr.3 | MR | oui | R8 LMS '15
+2157 | Gr.4 | FR | oui | V8 Vantage Gr.4
+2158 | Gr.3 | MR | oui | 458 Italia GT3 '13
+2159 | Gr.3 | FR | oui | Mustang Gr.3
+2160 | Gr.3 | FR | oui | Genesis Gr.3
+2161 | Gr.4 | 4WD | oui | GT-R Gr.4
+2163 | Gr.4 | FR | oui | Genesis Gr.4
+2164 | Gr.4 | FR | oui | Mustang Gr.4
+2166 | Gr.4 | MR | oui | 4C Gr.4
+2177 | Gr.3 | MR | oui | Huracán GT3 '15
+2179 | Gr.1 | 4WD | oui | Bugatti VGT (Gr.1)
+2180 | Gr.1 | 4WD | oui | HYUNDAI N 2025 VGT (Gr.1)
+2181 | Gr.1 | 4WD | oui | LM55 VGT (Gr.1)
+2182 | Gr.3 | MR | oui | 650S GT3 '15
+2183 | Gr.3 | FR | oui | Corvette C7 Gr.3
+2184 | Gr.3 | FR | oui | F-type Gr.3
+2185 | Gr.3 | FR | oui | Lancer Evolution Final Gr.3
+2186 | Gr.3 | FR | oui | WRX Gr.3
+2187 | Gr.3 | FR | oui | FT-1 VGT (Gr.3)
+2188 | Gr.3 | MR | oui | R.S.01 GT3 '16
+2190 | Gr.3 | MR | oui | GT by Citroën Race Car (Gr.3)
+2192 | Gr.3 | MR | oui | Volkswagen GTI VGT (Gr.3)
+3183 | Gr.3 | MR | oui | PEUGEOT VGT (Gr.3)
+3185 | Gr.3 | MR | oui | 4C Gr.3
+3187 | Gr.1 | RR | oui | Alpine VGT '17
+3188 | Gr.1 | MR | oui | SRT Tomahawk VGT (Gr.1)
+3192 | Gr.4 | FR | oui | SLS AMG Gr.4
+3218 | Gr.3 | FR | oui | M6 GT3 Endurance Model '16
+3221 | Gr.3 | FR | oui | M6 GT3 Sprint Model '16
+3223 | Gr.3 | FR | oui | Viper SRT GT3-R '15
+3224 | Gr.3 | FR | oui | Mercedes-AMG GT3 '16
+3228 | Gr.3 | FR | oui | RC F GT3 prototype '16
+3231 | Gr.4 | FF | oui | Scirocco Gr.4
+3235 | Gr.3 | MR | oui | NSX Gr.3
+3237 | Gr.3 | FR | oui | Atenza Gr.3
+3238 | Gr.3 | MR | oui | RCZ Gr.3
+3245 | Gr.4 | FR | oui | M4 Gr.4
+3246 | Gr.4 | 4WD | oui | Veyron Gr.4
+3247 | Gr.4 | FR | oui | Corvette C7 Gr.4
+3248 | Gr.4 | MR | oui | GT by Citroën Gr.4
+3249 | Gr.4 | FR | oui | Viper Gr.4
+3251 | Gr.4 | MR | oui | NSX Gr.4
+3252 | Gr.4 | FR | oui | F-type Gr.4
+3253 | Gr.4 | 4WD | oui | Huracán Gr.4
+3254 | Gr.4 | FR | oui | RC F Gr.4
+3256 | Gr.4 | 4WD | oui | Atenza Gr.4
+3257 | Gr.4 | MR | oui | 650S Gr.4
+3258 | Gr.4 | 4WD | oui | Lancer Evolution Final Gr.4
+3259 | Gr.4 | FF | oui | RCZ Gr.4
+3260 | Gr.4 | FF | oui | Mégane Gr.4
+3261 | Gr.4 | 4WD | oui | WRX Gr.4
+3262 | Gr.4 | FR | oui | 86 Gr.4
+3263 | Gr.4 | MR | oui | 458 Italia Gr.4
+3298 | Gr.4 | FF | oui | TT Cup '16
+3305 | Gr.3 | FR | oui | Beetle Gr.3
+3310 | Gr.4 | MR | oui | Cayman GT4 Clubsport '16
+3311 | Gr.3 | MR | oui | 911 RSR (991) '17
+3312 | Gr.1 | 4WD | oui | TS050 - Hybrid '16
+3313 | Gr.1 | 4WD | oui | 919 Hybrid '16
+3314 | Gr.1 | 4WD | oui | Audi VGT
+3333 | Gr.1 | 4WD | oui | L750R HYbrid VGT 2017
+3334 | Gr.1 | 4WD | oui | R18 '16
+3335 | Gr.1 | MR | oui | McLaren VGT (Gr.1)
+3340 | Gr.3 | FR | oui | RC F GT3 '17
+3348 | Gr.2 | MR | oui | NSX CONCEPT-GT '16
+3349 | Gr.2 | FR | oui | RC F GT500 '16
+3350 | Gr.2 | FR | oui | GT-R NISMO GT500 '16
+3352 | Gr.3 | FR | oui | GR Supra Racing Concept '18
+3373 | Gr.1 | MR | oui | 962 C '88
+3394 | Gr.3 | FR | oui | DBR9 GT1 '10
+3397 | Gr.2 | MR | oui | CLK-LM '98
+3399 | Gr.4 | FR | oui | GR Supra Race Car '19
+3405 | Gr.3 | MR | oui | R8 LMS Evo '19
+3419 | Gr.3 | FR | oui | RX-VISION GT3 CONCEPT
+3436 | Gr.3 | MR | oui | Ford GT Race Car '18
+3450 | Gr.3 | FR | oui | GT-R NISMO GT3 '18
+3474 | Gr.3 | FR | oui | BRZ GT300 '21
+3477 | Gr.4 | FR | oui | Silvia spec-R Aero (S15) Touring Car
+3480 | Gr.4 | FF | oui | Swift Sport Gr.4
+3493 | Gr.3 | FR | oui | Skyline Super Silhouette '84
+3499 | Gr.1 | 4WD | oui | GR010 HYBRID '21
+3501 | Gr.4 | 4WD | oui | G70 GR4
+3502 | Gr.3 | FR | oui | Genesis X GR3
+3508 | Gr.3 | FR | oui | SUZUKI VGT (Gr.3)
+3523 | Gr.2 | FR | oui | RS 5 Turbo DTM '19
+3531 | Gr.3 | FR | oui | Mercedes-AMG GT3 '20
+3537 | Gr.4 | FF | oui | MAZDA3 Gr.4
+3544 | Gr.1 | 4WD | oui | Genesis X Gran Racer VGT Concept
+3588 | Gr.3 | MR | oui | 296 GT3 '23
+3590 | Gr.4 | FF | oui | ELANTRA N TC '24
+3600 | Gr.3 | RR | oui | 911 GT3 R (992) '22
+3604 | Gr.1 | MR | oui | M Hybrid V8 '25
+3605 | Gr.1 | 4WD | oui | 499P '23
+3606 | Gr.1 | 4WD | oui | 9X8 '25
+3607 | Gr.1 | MR | oui | 963 '24
+3609 | Gr.3 | FR | oui | RX-VISION GT3 EVO '26

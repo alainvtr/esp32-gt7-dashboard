@@ -1,0 +1,11 @@
+id=1984
+name=McLaren F1 GTR - BMW '95
+ver=1.72
+grp=3
+dt=MR
+rpm_pwr=7500
+rpm_trq=6000
+bal_f=44
+h=438,1130
+m=438,1130
+l=438,1130

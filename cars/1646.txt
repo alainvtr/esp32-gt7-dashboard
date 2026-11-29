@@ -1,0 +1,11 @@
+id=1646
+name=908 HDi FAP '10
+ver=1.72
+grp=1
+dt=MR
+rpm_pwr=6000
+rpm_trq=3500
+bal_f=45
+h=554,930
+m=554,930
+l=554,930

@@ -1,0 +1,11 @@
+id=1902
+name=Z4 GT3 '11
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=8000
+rpm_trq=5500
+bal_f=51
+h=461,1230
+m=461,1230
+l=461,1230

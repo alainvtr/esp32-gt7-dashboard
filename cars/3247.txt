@@ -1,0 +1,11 @@
+id=3247
+name=Corvette C7 Gr.4
+ver=1.72
+grp=4
+dt=FR
+rpm_pwr=6000
+rpm_trq=4500
+bal_f=50
+h=306,1370
+m=306,1370
+l=306,1370

@@ -1,0 +1,11 @@
+id=3394
+name=DBR9 GT1 '10
+ver=1.72
+grp=3
+dt=FR
+rpm_pwr=6500
+rpm_trq=5500
+bal_f=51
+h=462,1120
+m=462,1120
+l=462,1120

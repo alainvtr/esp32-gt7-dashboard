@@ -1,0 +1,11 @@
+id=3314
+name=Audi VGT
+ver=1.72
+grp=1
+dt=4WD
+rpm_pwr=7500
+rpm_trq=5000
+bal_f=44
+h=716,1250
+m=716,1250
+l=716,1250

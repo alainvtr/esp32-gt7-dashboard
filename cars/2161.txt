@@ -1,0 +1,11 @@
+id=2161
+name=GT-R Gr.4
+ver=1.72
+grp=4
+dt=4WD
+rpm_pwr=6500
+rpm_trq=3800
+bal_f=54
+h=348,1450
+m=348,1450
+l=348,1450

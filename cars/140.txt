@@ -1,0 +1,11 @@
+id=140
+name=NSX GT500 '00
+ver=1.72
+grp=3
+dt=MR
+rpm_pwr=8000
+rpm_trq=7000
+bal_f=44
+h=453,1255
+m=453,1255
+l=453,1255

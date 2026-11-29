@@ -1,0 +1,11 @@
+id=954
+name=R92CP '92
+ver=1.72
+grp=1
+dt=MR
+rpm_pwr=7600
+rpm_trq=5500
+bal_f=45
+h=736,905
+m=736,905
+l=736,905

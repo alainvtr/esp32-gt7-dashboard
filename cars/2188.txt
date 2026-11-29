@@ -1,0 +1,11 @@
+id=2188
+name=R.S.01 GT3 '16
+ver=1.72
+grp=3
+dt=MR
+rpm_pwr=6700
+rpm_trq=5000
+bal_f=44
+h=483,1331
+m=483,1340
+l=483,1340
