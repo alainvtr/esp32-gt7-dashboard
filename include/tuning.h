@@ -1,3 +1,4 @@
+// 11/11/2026 15:45 - Ajout des reglages du braquage en trop et de l'encadrement des conseils antiroulis ; seuils existants inchanges
 // 08/11/2026 20:45 - Ajout des reglages de la boite (lacet du virage lent, bornes des changements de rapport) et de la regle globale de l'ingenieur ; seuils existants inchanges
 // 06/11/2026 16:05 - Ajout des reglages du conseil de repartition de freinage en roulant (ligne F) ; seuils existants inchanges
 // 06/11/2026 02:05 - Ajout des reglages de l'etagement (passages mesures, virage lent, passages trop tot) et de la saisie des regimes moteur ; seuils existants inchanges
@@ -83,6 +84,23 @@ static constexpr float ENGINEER_MIN_CHANGE = 0.03f;
 static constexpr int ENGINEER_DGL_STEP = 5;
 // Regle globale : nombre minimal de lignes mesurees, toutes de meme tendance.
 static constexpr int ENGINEER_GLOBAL_MIN_LINES = 3;
+// Antiroulis (regle globale) : crans au total par voiture (FAIT), en alternant
+// AV / AR ; au-dela, ou si le dernier cran n'a rien ameliore, plus de conseil.
+static constexpr int ENGINEER_GLOBAL_MAX_STEPS = 2;
+// Braquage en trop : au-dela de cette part du temps a la limite, le sous-virage
+// global vient du pilotage (braquage au-dela de la saturation des pneus avant).
+static constexpr float ENGINEER_OVERDRIVE_PERCENT = 30.0f;
+
+// ---------------------------------------------------------------------------
+// Braquage en trop (HandlingTrace) : acceleration laterale = vitesse x lacet,
+// limite = maximum de la session par tranche de vitesse.
+// ---------------------------------------------------------------------------
+static constexpr float STEER_LAT_ACCEL_TAU_S = 0.2f;	// lissage de l'acceleration laterale
+static constexpr float STEER_LINEAR_RATIO = 0.6f;	// en deca : loin de la limite
+static constexpr float STEER_LIMIT_RATIO = 0.85f;	// au-dessus : a la limite
+static constexpr uint32_t STEER_WINDOW_MS = 150;	// fenetre de comparaison
+static constexpr float STEER_MIN_INCREASE_RAD = 0.005f;	// braquage en hausse (~0,3 degre)
+static constexpr float STEER_MAX_GAIN_RATIO = 0.01f;	// gain d'acceleration laterale en deca : aucun gain
 
 // ---------------------------------------------------------------------------
 // Ecran BOITE (appui sur le rapport engage, a l'arret) : reglage "vitesse max"

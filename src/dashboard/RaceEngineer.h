@@ -1,3 +1,4 @@
+// 11/11/2026 15:45 - Antiroulis (regle globale) : un seul cote, en alternance AV / AR, plafonne a ENGINEER_GLOBAL_MAX_STEPS par voiture, arrete si le dernier cran n'a rien ameliore (compteurs remis a zero par le choix de la transmission) ; sous-virage global avec braquage en trop : pilotage, pas reglage
 // 08/11/2026 20:45 - Regle globale : meme tendance sur toutes les lignes mesurees -> chassis d'abord (antiroulis), puis DGL sur la ligne la plus ecartee ; S sous-virage avec roue interieure qui patine : hors tableau, plus de conseil Accel + (lignes suivantes examinees)
 // 06/11/2026 02:05 - Regimes de couple max et de puissance max memorises par voiture (cle separee "m<carCode>", l'enregistrement v2 ne change pas) pour l'etagement de la boite
 // 06/11/2026 01:45 - Bouton FAIT : conseil marque applique (comparaison certaine "Accel +5 : S 1.20 -> 1.05"), sinon session "sans changement" (ecart = bruit de mesure) ; enregistrement v2 (la transmission des enregistrements v1 est reprise)
@@ -18,6 +19,13 @@
 // ont la meme tendance, la cause est commune a toutes les phases : chassis d'abord
 // (antiroulis), le DGL ensuite sur la ligne la plus ecartee. Le reglage marque
 // FAIT est alors juge sur l'ecart moyen a 1 de toutes les lignes.
+// Antiroulis : un cote a la fois, en alternance (sous-virage : AV -1 puis AR +1 ;
+// survirage : AR -1 puis AV +1), au plus ENGINEER_GLOBAL_MAX_STEPS crans marques
+// FAIT par voiture ; si le dernier cran n'a rien ameliore, plus de conseil
+// antiroulis (les regles par ligne prennent le relais). Choisir de nouveau la
+// transmission remet ces compteurs a zero (reglage repris de zero dans GT7).
+// Avant tout cela, un sous-virage global avec beaucoup de braquage en trop (a la
+// limite, braquer plus sans tourner plus) vient du pilotage : pas de reglage.
 // Regles : voir claude/lecture-cellule-handling.md (projet).
 //
 // Une "session" va d'un retour en piste (le DGL ne se regle qu'au garage) ou d'un
@@ -63,6 +71,11 @@ public:
 	struct Summary
 	{
 		PhaseSummary phase[PHASE_COUNT];
+		// Braquage (toutes phases) : Y/N loin de la limite et a la limite, part du
+		// temps a la limite passee a braquer en trop (NAN = pas assez de donnees).
+		float linearBalance = NAN;
+		float limitBalance = NAN;
+		float overdrivePercent = NAN;
 
 		bool anyValid() const
 		{
@@ -80,6 +93,8 @@ public:
 		char action[64] = "";
 		char note[64] = "";
 		char label[24] = "";	// forme courte, reprise dans la comparaison
+		int8_t frontStep = 0;	// antiroulis : cran AV applique par ce conseil
+		int8_t rearStep = 0;	// antiroulis : cran AR applique par ce conseil
 		bool onTrack = false;	// reglable en piste (repartition de freinage) : FAIT fait aussi la RAZ
 	};
 
@@ -102,9 +117,13 @@ public:
 		hasCar_ = true;
 		record_ = CarRecord();
 		engine_ = GearboxTrace::EngineBand();
+		chassis_ = ChassisRecord();
 		cancelApplied();
 		if (!ready_) return;
 		char key[16];
+		makePrefixedKey('a', key, sizeof(key));
+		if (prefs_.getBytesLength(key) == sizeof(ChassisRecord))
+			prefs_.getBytes(key, &chassis_, sizeof(chassis_));
 		makeEngineKey(key, sizeof(key));
 		if (prefs_.getBytesLength(key) == sizeof(EngineRecord))
 		{
@@ -136,10 +155,13 @@ public:
 	int32_t carCode() const { return carCode_; }
 	Drivetrain drivetrain() const { return static_cast<Drivetrain>(record_.drivetrain); }
 
+	// Choix de la transmission : les compteurs antiroulis repartent de zero.
 	void setDrivetrain(Drivetrain drivetrain)
 	{
 		record_.drivetrain = drivetrain;
 		save();
+		chassis_ = ChassisRecord();
+		saveChassis();
 	}
 
 	// Plage utile du moteur (ecran MOTEUR), memorisee pour la voiture.
@@ -163,12 +185,16 @@ public:
 		if (advice.kind != ADVICE_SETTING || advice.line < 0) return;
 		appliedPending_ = true;
 		appliedLine_ = advice.line;
+		appliedFront_ = advice.frontStep;
+		appliedRear_ = advice.rearStep;
 		snprintf(appliedLabel_, sizeof(appliedLabel_), "%s", advice.label);
 	}
 	void cancelApplied()
 	{
 		appliedPending_ = false;
 		appliedLine_ = -1;
+		appliedFront_ = 0;
+		appliedRear_ = 0;
 		appliedLabel_[0] = '\0';
 	}
 	bool appliedPending() const { return appliedPending_; }
@@ -206,6 +232,12 @@ public:
 			out.fastBalance = fast.mean();
 			out.fastTimeS = fast.timeS;
 		}
+		const HandlingTrace::SteeringStats &steering = trace.steering();
+		if (steering.linearBalance.timeS >= ENGINEER_MIN_TIME_S)
+			summary.linearBalance = steering.linearBalance.mean();
+		if (steering.limitBalance.timeS >= ENGINEER_MIN_TIME_S)
+			summary.limitBalance = steering.limitBalance.mean();
+		summary.overdrivePercent = steering.overdrivePercent();
 		return summary;
 	}
 
@@ -218,6 +250,7 @@ public:
 		if (!hasCar_) return false;
 		const bool measured = summary.anyValid();
 		if (!measured && !appliedPending_) return false;
+		updateChassis(summary, measured);
 		if (measured)
 		{
 			for (int p = 0; p < PHASE_COUNT; ++p)
@@ -501,7 +534,7 @@ private:
 	// Sortie (gaz francs) : DGL Accel.
 	// Toutes les lignes mesurees (au moins ENGINEER_GLOBAL_MIN_LINES) dans la meme
 	// tendance : antiroulis, puis DGL sur la ligne la plus ecartee.
-	static bool globalTendency(const Summary &s, Advice &a)
+	bool globalTendency(const Summary &s, Advice &a) const
 	{
 		int count = 0;
 		HandlingTrace::Tendency common = HandlingTrace::TENDENCY_NONE;
@@ -527,14 +560,81 @@ private:
 		const bool under = common == HandlingTrace::TENDENCY_UNDER;
 		char diagnosis[64];
 		char note[64];
+
+		// Sous-virage global avec beaucoup de braquage en trop : pilotage.
+		if (under && isfinite(s.overdrivePercent) && s.overdrivePercent >= ENGINEER_OVERDRIVE_PERCENT)
+		{
+			snprintf(diagnosis, sizeof(diagnosis), "Sous-virage sur %d lignes, braquage en trop %d %%",
+				count, static_cast<int>(lroundf(s.overdrivePercent)));
+			if (isfinite(s.linearBalance))
+				snprintf(note, sizeof(note), "Hors limite Y/N %.2f : reglage peu en cause", s.linearBalance);
+			else
+				snprintf(note, sizeof(note), "Pneus avant satures : braquer plus ne tourne pas plus");
+			setText(a, ADVICE_INFO, ALL_LINES, diagnosis, "Braquer moins a la limite (entrer moins vite)",
+				note, "");
+			return true;
+		}
+
+		// Antiroulis epuise (plafond) ou sans effet (deja constate, ou des maintenant
+		// sur la session qui mesure le dernier cran) : les regles par ligne (DGL) suivent.
+		if (chassis_.blocked != 0 || lastChassisStepFailed(s) ||
+			abs(chassis_.front) + abs(chassis_.rear) >= ENGINEER_GLOBAL_MAX_STEPS)
+			return false;
+
+		// Un cote a la fois, en alternance : celui qui a recu le moins de crans.
+		// Sous-virage : AV plus souple (-1) ou AR plus raide (+1) ; survirage : l'inverse.
+		const int frontSteps = chassis_.front;
+		const int rearSteps = chassis_.rear;
+		const int frontDone = max(0, under ? -frontSteps : frontSteps);
+		const int rearDone = max(0, under ? rearSteps : -rearSteps);
+		const bool front = under ? frontDone <= rearDone : frontDone < rearDone;
+		const int step = front ? (under ? -1 : 1) : (under ? 1 : -1);
+		char action[64];
+		char label[24];
+		snprintf(label, sizeof(label), "Antiroulis %s %+d", front ? "AV" : "AR", step);
+		snprintf(action, sizeof(action), "%s (%s)", label, step < 0 ? "plus souple" : "plus raide");
 		snprintf(diagnosis, sizeof(diagnosis), "%s sur %d lignes (moyenne %.2f)",
 			under ? "Sous-virage" : "Survirage", count, sum / count);
-		snprintf(note, sizeof(note), "Chassis d'abord ; ensuite DGL sur %c (%.2f)",
-			phaseName(extreme), s.phase[extreme].balance);
-		setText(a, ADVICE_SETTING, ALL_LINES, diagnosis,
-			under ? "Antiroulis AV -1 (ou AR +1)" : "Antiroulis AR -1 (ou AV +1)",
-			note, under ? "Barres AV-1/AR+1" : "Barres AR-1/AV+1");
+		snprintf(note, sizeof(note), "Deja AV %+d / AR %+d ; ensuite DGL sur %c (%.2f)",
+			chassis_.front, chassis_.rear, phaseName(extreme), s.phase[extreme].balance);
+		setText(a, ADVICE_SETTING, ALL_LINES, diagnosis, action, note, label);
+		a.frontStep = static_cast<int8_t>(front ? step : 0);
+		a.rearStep = static_cast<int8_t>(front ? 0 : step);
 		return true;
+	}
+
+	// La session en cours mesure le dernier cran antiroulis et il n'a rien ameliore.
+	bool lastChassisStepFailed(const Summary &s) const
+	{
+		if (!record_.hasBefore || !record_.lastApplied || record_.lastLine != ALL_LINES) return false;
+		char text[80];
+		const Verdict verdict = compareGlobal(s, text, sizeof(text));
+		return verdict == VERDICT_NO_EFFECT || verdict == VERDICT_WORSE;
+	}
+
+	// Fin de session : effet du dernier cran antiroulis (si la session ecoulee le
+	// mesurait), puis cran marque FAIT pour la session suivante.
+	void updateChassis(const Summary &summary, bool measured)
+	{
+		bool changed = false;
+		if (measured && record_.hasBefore && record_.lastApplied && record_.lastLine == ALL_LINES)
+		{
+			char text[80];
+			const Verdict verdict = compareGlobal(summary, text, sizeof(text));
+			if (verdict == VERDICT_BETTER || verdict == VERDICT_NO_EFFECT || verdict == VERDICT_WORSE)
+			{
+				chassis_.blocked = verdict == VERDICT_BETTER ? 0 : 1;
+				changed = true;
+			}
+		}
+		if (appliedPending_ && appliedLine_ == ALL_LINES)
+		{
+			chassis_.front = static_cast<int8_t>(chassis_.front + appliedFront_);
+			chassis_.rear = static_cast<int8_t>(chassis_.rear + appliedRear_);
+			chassis_.blocked = 0;	// nouveau cran : a juger a la session suivante
+			changed = true;
+		}
+		if (changed) saveChassis();
 	}
 
 	static Advice adviceExit(const PhaseSummary &phase)
@@ -696,7 +796,29 @@ private:
 
 	void makeEngineKey(char *key, size_t size) const
 	{
-		snprintf(key, size, "m%ld", static_cast<long>(carCode_));
+		makePrefixedKey('m', key, size);
+	}
+
+	void makePrefixedKey(char prefix, char *key, size_t size) const
+	{
+		snprintf(key, size, "%c%ld", prefix, static_cast<long>(carCode_));
+	}
+
+	// Crans antiroulis marques FAIT pour la voiture (cle "a<carCode>").
+	struct ChassisRecord
+	{
+		int8_t front = 0;	// AV : -1 = un cran plus souple
+		int8_t rear = 0;	// AR : +1 = un cran plus raide
+		uint8_t blocked = 0;	// 1 = le dernier cran n'a rien ameliore
+		uint8_t reserved = 0;
+	};
+
+	void saveChassis()
+	{
+		if (!ready_ || !hasCar_) return;
+		char key[16];
+		makePrefixedKey('a', key, sizeof(key));
+		prefs_.putBytes(key, &chassis_, sizeof(chassis_));
 	}
 
 	struct EngineRecord
@@ -719,7 +841,10 @@ private:
 	int32_t carCode_ = 0;
 	CarRecord record_;
 	GearboxTrace::EngineBand engine_;
+	ChassisRecord chassis_;
 	bool appliedPending_ = false;
 	int8_t appliedLine_ = -1;
+	int8_t appliedFront_ = 0;
+	int8_t appliedRear_ = 0;
 	char appliedLabel_[24] = "";
 };

@@ -1,3 +1,4 @@
+// 11/11/2026 15:45 - Braquage en trop : Y/N separe hors limite / a la limite d'adherence (acceleration laterale v x lacet, par tranche de vitesse) et temps passe a ajouter du braquage sans gain d'acceleration laterale
 // 30/10/2026 15:28 - Cumuls de session par phase et par tranche de vitesse (lent / rapide) pour l'ingenieur de course ; reset() ne touche plus qu'aux moyennes glissantes, resetSession() remet les cumuls a zero
 // 25/10/2026 20:50 - reset() : moyennes remises a zero a chaque nouvelle session (voiture qui revient en piste, nouvelle course) pour ne plus afficher les valeurs de la session precedente
 // 25/10/2026 14:45 - Phase d'entree separee en F (freinage : repartition de freinage + DGL Decel) et L (lever de pied : DGL Decel seul) -> 4 lignes
@@ -123,12 +124,37 @@ public:
 		refreshLines();
 	}
 
-	// Cumuls de session remis a zero (retour en piste, RAZ de l'ingenieur de course).
+	// Braquage : equilibre hors limite et a la limite d'adherence, et temps passe a
+	// braquer davantage sans gagner d'acceleration laterale (pneus avant satures).
+	// La limite est l'acceleration laterale maximale de la session, par tranche de
+	// vitesse (l'appui aero l'augmente en virage rapide).
+	struct SteeringStats
+	{
+		SessionStat linearBalance;	// acceleration laterale < STEER_LINEAR_RATIO x limite
+		SessionStat limitBalance;	// acceleration laterale >= STEER_LIMIT_RATIO x limite
+		float limitTimeS = 0.0f;
+		float overdriveTimeS = 0.0f;	// a la limite, braquage qui augmente sans gain
+
+		// Part du temps a la limite passee a braquer en trop (NAN si trop peu de donnees).
+		float overdrivePercent() const
+		{
+			return limitTimeS >= ENGINEER_MIN_TIME_S ? 100.0f * overdriveTimeS / limitTimeS : NAN;
+		}
+	};
+
+	// Cumuls de session remis a zero (nouvelle session, RAZ de l'ingenieur de course).
 	void resetSession()
 	{
 		for (int p = 0; p < PHASE_COUNT; ++p)
 			session_[p] = SessionPhase();
+		steering_ = SteeringStats();
+		for (int b = 0; b < BAND_COUNT; ++b)
+			maxLatAccel_[b] = 0.0f;
+		latAccel_ = 0.0f;
+		windowStart_ = 0;
 	}
+
+	const SteeringStats &steering() const { return steering_; }
 
 	const SessionPhase &sessionPhase(int phase) const { return session_[phase]; }
 
@@ -213,12 +239,51 @@ private:
 		const float balance = constrain(yaw / neutralYaw, -2.0f, 3.0f);
 		balance_[phase].add(balance, dtS);
 		session_[phase].balance[band].add(balance, dtS);
+		accumulateSteering(in, yaw, balance, band, dtS, now);
 		if (fabsf(frontDiff) >= HANDLING_MIN_FRONT_DIFF_KMH)
 		{
 			const float lock = constrain(rearDiff / frontDiff, -3.0f, 3.0f);
 			lock_[phase].add(lock, dtS);
 			session_[phase].lock[band].add(lock, dtS);
 		}
+	}
+
+	// Braquage en trop : acceleration laterale lissee (v x lacet), comparee a la
+	// limite de la tranche de vitesse ; par fenetre de STEER_WINDOW_MS, a la limite,
+	// un braquage qui augmente sans que l'acceleration laterale augmente = en trop.
+	void accumulateSteering(const Input &in, float yaw, float balance, SpeedBand band, float dtS,
+		uint32_t now)
+	{
+		const float sample = fabsf(in.speedMs * yaw);
+		latAccel_ += (sample - latAccel_) * min(1.0f, dtS / STEER_LAT_ACCEL_TAU_S);
+		float &limit = maxLatAccel_[band];
+		limit = max(limit, latAccel_);
+		if (limit <= 0.0f) return;
+		const float steer = fabsf(0.5f * (in.wheelSteeringAngle[0] + in.wheelSteeringAngle[1]));
+		const bool atLimit = latAccel_ >= STEER_LIMIT_RATIO * limit;
+		if (latAccel_ < STEER_LINEAR_RATIO * limit)
+			steering_.linearBalance.add(balance, dtS);
+		else if (atLimit)
+		{
+			steering_.limitBalance.add(balance, dtS);
+			steering_.limitTimeS += dtS;
+		}
+
+		if (windowStart_ == 0 || !atLimit)
+		{
+			// Fenetre ouverte seulement a la limite.
+			windowStart_ = atLimit ? now : 0;
+			windowSteer_ = steer;
+			windowLatAccel_ = latAccel_;
+			return;
+		}
+		if (now - windowStart_ < STEER_WINDOW_MS) return;
+		if (steer - windowSteer_ >= STEER_MIN_INCREASE_RAD &&
+			latAccel_ - windowLatAccel_ <= STEER_MAX_GAIN_RATIO * limit)
+			steering_.overdriveTimeS += (now - windowStart_) / 1000.0f;
+		windowStart_ = now;
+		windowSteer_ = steer;
+		windowLatAccel_ = latAccel_;
 	}
 
 	void refreshLines()
@@ -254,6 +319,12 @@ private:
 	Average balance_[PHASE_COUNT];
 	Average lock_[PHASE_COUNT];
 	SessionPhase session_[PHASE_COUNT];
+	SteeringStats steering_;
+	float maxLatAccel_[BAND_COUNT] = {0.0f, 0.0f};	// limite d'adherence de la session (m/s2)
+	float latAccel_ = 0.0f;	// acceleration laterale lissee (m/s2)
+	uint32_t windowStart_ = 0;	// fenetre de detection du braquage en trop
+	float windowSteer_ = 0.0f;
+	float windowLatAccel_ = 0.0f;
 	uint32_t lastSample_ = 0;
 	uint32_t lastDisplay_ = 0;
 	uint32_t lastSerial_ = 0;

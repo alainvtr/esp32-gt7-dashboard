@@ -1,3 +1,4 @@
+// 11/11/2026 15:45 - Ligne Braquage (Y/N hors limite / a la limite, braquage en trop) sous le tableau F/L/M/S
 // 06/11/2026 16:05 - RAZ / FAIT remettent aussi a zero le conseil de freinage en roulant
 // 06/11/2026 01:45 - Bouton FAIT (conseil applique ; pour la repartition de freinage, reglee en piste, FAIT fait aussi la RAZ) ; appuyer de nouveau l'annule ; 3 boutons en bas
 // 30/10/2026 15:28 - Creation : ecran de l'ingenieur de course (480x320) ouvert par un appui sur la cellule HANDLING a l'arret : transmission, bilan F/L/M/S avant / maintenant, comparaison, conseil, boutons RAZ MESURES et RETOUR AU DASHBOARD
@@ -29,13 +30,14 @@ static constexpr int ENG_COL_NOW_BALANCE_X = 200;
 static constexpr int ENG_COL_NOW_LOCK_X = 262;
 static constexpr int ENG_COL_TIME_X = 350;
 static constexpr int ENG_COL_FEW_X = 400;
-static constexpr int ENG_SEPARATOR_Y = 166;
+static constexpr int ENG_SEPARATOR_Y = 160;
 
-// Comparaison, conseil (diagnostic, action, note) et boutons du bas.
-static constexpr int ENG_COMPARE_Y = 180;
-static constexpr int ENG_DIAGNOSIS_Y = 203;
-static constexpr int ENG_ACTION_Y = 224;
-static constexpr int ENG_NOTE_Y = 245;
+// Braquage, comparaison, conseil (diagnostic, action, note) et boutons du bas.
+static constexpr int ENG_STEERING_Y = 172;
+static constexpr int ENG_COMPARE_Y = 190;
+static constexpr int ENG_DIAGNOSIS_Y = 208;
+static constexpr int ENG_ACTION_Y = 226;
+static constexpr int ENG_NOTE_Y = 244;
 static constexpr int ENG_BUTTON_Y = 264;
 static constexpr int ENG_BUTTON_HEIGHT = 50;
 static constexpr int ENG_DONE_X = 8;
@@ -83,6 +85,15 @@ void resetRaceEngineerSession()
 bool engineerDoneAvailable(const RaceEngineer::Advice &advice) const
 {
 	return engineer.appliedPending() || advice.kind == RaceEngineer::ADVICE_SETTING;
+}
+
+// Texte d'une valeur (aussi pour BOITE et SUSPENSION), "--" si absente ; format printf a une valeur.
+static String analysisText(float value, const char *format)
+{
+	if (!isfinite(value)) return "--";
+	char text[16];
+	snprintf(text, sizeof(text), format, value);
+	return text;
 }
 
 uint16_t engineerTendencyColor(float balance) const
@@ -166,6 +177,15 @@ void drawRaceEngineerScreen(int pressedButton)
 		}
 	}
 	tft.drawFastHLine(ENG_TITLE_X, ENG_SEPARATOR_Y, SCREEN_WIDTH - 2 * ENG_TITLE_X, grey);
+
+	// Braquage : Y/N loin de la limite et a la limite, part du temps a braquer en trop.
+	const bool overdrive = isfinite(now.overdrivePercent) &&
+		now.overdrivePercent >= ENGINEER_OVERDRIVE_PERCENT;
+	tft.setTextColor(overdrive ? amber : grey, TFT_BLACK);
+	tft.drawString(String("Braquage : Y/N hors limite ") + analysisText(now.linearBalance, "%.2f") +
+		", a la limite " + analysisText(now.limitBalance, "%.2f") +
+		", en trop " + analysisText(now.overdrivePercent, "%.0f") + " %",
+		ENG_TITLE_X, ENG_STEERING_Y, 2);
 
 	// Effet du conseil de la session precedente.
 	char comparison[80];

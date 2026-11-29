@@ -1,3 +1,4 @@
+// 11/11/2026 15:45 - Retour en piste : la session continue (ingenieur, boite, suspension) ; nouvelle session seulement apres FAIT ou changement de voiture
 // 08/11/2026 20:45 - Stand : tour d'entree = tour du debut du ralentissement (ligne franchie dans la voie des stands) ; la boite ignore les tours d'entree et de sortie ; lacet transmis a la boite (virage le plus lent)
 // 06/11/2026 16:05 - Conseil de repartition de freinage en roulant (BrakeHint), remis a zero au retour en piste ; mode demo : sous-virage au freinage plus marque (80 %) pour le faire apparaitre
 // 06/11/2026 02:05 - Ecran MOTEUR (regimes de couple et de puissance max, ouvert depuis BOITE) ; gaz transmis aux releves de la boite (passages montants mesures)
@@ -1307,15 +1308,28 @@ public:
 		if (gameJustStarted)
 		{
             resetLapDifference();
-			// Retour en piste (le DGL ne se regle qu'au garage) : la session precedente
-			// devient le bilan "avant" de l'ingenieur de course, puis nouvelle session.
-			engineer.endSession(RaceEngineer::summarize(handling));
-			handling.resetSession();
-			brakeHint.reset(handling);
-			engineer.selectCar(currentCarCode);
-			// Boite (reglee au garage) et suspension : nouvelle session aussi.
-			gearbox.endSession(currentCarCode);
-			suspension.reset();
+			// Retour en piste : la session continue tant que rien n'a change. Nouvelle
+			// session (la precedente devient le bilan "avant") seulement si un reglage
+			// a ete marque FAIT ou si la voiture a change ; RAZ MESURES reste possible.
+			const bool carChanged = !engineer.hasCar() || engineer.carCode() != currentCarCode;
+			if (carChanged || engineer.appliedPending())
+			{
+				engineer.endSession(RaceEngineer::summarize(handling));
+				handling.resetSession();
+				brakeHint.reset(handling);
+			}
+			if (carChanged)
+			{
+				engineer.selectCar(currentCarCode);
+				// Boite et suspension : nouvelle session seulement pour une autre voiture.
+				gearbox.endSession(currentCarCode);
+				suspension.reset();
+			}
+			else
+			{
+				// Le tour interrompu par la sortie de piste ne compte pas.
+				gearbox.discardLap();
+			}
 			if (isAnalysisScreen())
 				drawSettingsScreen();
 			// Nouvelle session (retour en piste) : pas de valeurs de la session precedente.

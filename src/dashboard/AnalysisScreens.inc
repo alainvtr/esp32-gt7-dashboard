@@ -1,3 +1,4 @@
+// 11/11/2026 15:45 - analysisText deplacee dans RaceEngineerScreen.inc (inclus avant), partagee avec l'ecran ingenieur
 // 08/11/2026 20:45 - BOITE : 4 lignes de verdict (vitesse max, etagement, virage lent, passages), une action chiffree en valeurs de rapport, tableau AVANT / MAINTENANT reduit ; MOTEUR : rapports recus du jeu et retombee a chaque passage (a comparer a la fiche GT7)
 // 06/11/2026 02:05 - BOITE : etagement (chute de regime a chaque passage, virage le plus lent) et bouton MOTEUR ; nouvel ecran MOTEUR de saisie des regimes de couple max et de puissance max (par voiture)
 // 06/11/2026 01:45 - Creation : ecrans BOITE (appui sur le rapport engage) et SUSPENSION (appui sur TYRE TEMP), ouverts a l'arret comme l'ingenieur de course, avec RAZ et RETOUR AU DASHBOARD
@@ -196,15 +197,6 @@ void activateAnalysisButton(int button)
 // ---------------------------------------------------------------------------
 // BOITE
 // ---------------------------------------------------------------------------
-// Texte d'une valeur, "--" si absente ; format printf a une valeur.
-static String analysisText(float value, const char *format)
-{
-	if (!isfinite(value)) return "--";
-	char text[16];
-	snprintf(text, sizeof(text), format, value);
-	return text;
-}
-
 void drawGearboxRow(int row, const char *label, const String &before, const String &now)
 {
 	const int y = GEARBOX_ROW_Y + row * GEARBOX_ROW_STEP;
