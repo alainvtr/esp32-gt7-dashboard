@@ -1,3 +1,5 @@
+// 29/11/2026 21:15 - Encart orange si la fiche n'a pas pu etre enregistree en flash
+// 29/11/2026 21:00 - Encart aussi en cas d'echec (Wi-Fi, memoire, telechargement precedent bloque, erreur reseau ou fiche illisible), sur fond orange ; "pas de fiche" (Gr.N) reste silencieux
 // 29/11/2026 15:30 - Creation : fiches voitures telechargees (CarData.h) - encart "fiche recuperee" de 3 s au centre du cadran, ecran d'ecart OUI / NON a l'arret, pastille BoP H / M / B de l'ingenieur, nom de la voiture dans les bandeaux
 // Ce fichier est inclus DANS la classe SHCustomProtocol, apres RaceEngineerScreen.inc
 // (mise en page ENG_*) et AnalysisScreens.inc (selectEngineerCar).
@@ -118,7 +120,9 @@ void applyCarValues(const CarData::Values &values, const CarData::Sheet &meta)
 			(CarData::FIELD_COUNT - CarData::FIRST_STORED_FIELD) * sizeof(uint16_t));
 	if (!unchanged)
 	{
-		carData.save(sheet);
+		// En memoire vive dans tous les cas ; perdue au redemarrage si la flash refuse.
+		if (!carData.save(sheet))
+			startCarDataWarning("fiche non enregistree", "memoire de reglages pleine ?");
 		carSheet_ = sheet;
 		carSheetKnown_ = true;
 	}
@@ -152,12 +156,49 @@ void handleIncomingCarSheet(const CarData::Sheet &incoming)
 	carDataPending_ = true;
 }
 
+// Demande de la fiche au retour en piste ; un empechement est signale par l'encart.
+void requestCarSheet()
+{
+	const CarData::RequestResult result = carData.request(currentCarCode);
+	switch (result)
+	{
+	case CarData::REQUEST_BUSY:
+		startCarDataWarning("telechargement precedent", "toujours en cours");
+		break;
+	case CarData::REQUEST_NO_WIFI:
+		startCarDataWarning("Wi-Fi deconnecte", "fiche non demandee");
+		break;
+	case CarData::REQUEST_LOW_MEMORY:
+		startCarDataWarning("memoire insuffisante",
+			String("bloc libre ") + (ESP.getMaxAllocHeap() / 1024) + " Ko");
+		break;
+	case CarData::REQUEST_TASK_FAILED:
+		startCarDataWarning("tache non creee", "nouvel essai au retour en piste");
+		break;
+	default:	// lance, deja fait, pas de voiture : rien a afficher
+		break;
+	}
+}
+
 // A chaque boucle : fiche telechargee, fin de l'encart, ecran d'ecart a l'arret.
 void updateCarData()
 {
 	CarData::Sheet incoming;
-	if (carData.poll(incoming))
+	switch (carData.poll(incoming))
+	{
+	case CarData::POLL_SHEET:
 		handleIncomingCarSheet(incoming);
+		break;
+	case CarData::POLL_UNREADABLE:
+		startCarDataWarning("fiche illisible", String("voiture ") + currentCarCode);
+		break;
+	case CarData::POLL_FAILED:
+		startCarDataWarning(String("echec reseau (") + carData.lastHttpCode() + ")",
+			"nouvel essai au retour en piste");
+		break;
+	default:	// rien de nouveau, ou pas de fiche (Gr.N) : normal
+		break;
+	}
 
 	if (carDataBannerActive_ && millis() - carDataBannerStart_ >= CARDATA_BANNER_MS)
 		endCarDataBanner();
@@ -177,14 +218,26 @@ void updateCarData()
 }
 
 // ---------------------------------------------------------------------------
-// Encart "fiche recuperee" (3 s)
+// Encart de 3 s : "fiche recuperee" (bleu) ou empechement (orange)
 // ---------------------------------------------------------------------------
 void startCarDataBanner(const CarData::Sheet &sheet)
 {
-	if (!previousGameRunning) return;	// pas de tableau de bord a l'ecran
-	snprintf(carDataBannerName_, sizeof(carDataBannerName_), "%.*s",
-		CARDATA_BANNER_NAME_CHARS, sheet.name);
-	snprintf(carDataBannerVersion_, sizeof(carDataBannerVersion_), "%s", sheet.version);
+	showCarDataBanner(sheet.name, String("recuperee - BoP ") + sheet.version, false);
+}
+
+void startCarDataWarning(const String &line1, const String &line2)
+{
+	showCarDataBanner(line1, line2, true);
+}
+
+void showCarDataBanner(const String &line1, const String &line2, bool warning)
+{
+	// Dessine seulement avec le tableau de bord (au retour en piste, au prochain passage).
+	snprintf(carDataBannerLine1_, sizeof(carDataBannerLine1_), "%.*s",
+		CARDATA_BANNER_NAME_CHARS, line1.c_str());
+	snprintf(carDataBannerLine2_, sizeof(carDataBannerLine2_), "%.*s",
+		CARDATA_BANNER_NAME_CHARS, line2.c_str());
+	carDataBannerWarning_ = warning;
 	carDataBannerActive_ = true;
 	carDataBannerNeedsDraw_ = true;
 	carDataBannerStart_ = millis();
@@ -209,17 +262,16 @@ void drawCarDataBannerIfNeeded(bool wasRedrawn)
 	// Rapport et vitesse effaces en entier (ils depassent de l'encart, et restent figes sinon).
 	tft.fillRect(CENTER_COL_X + 36, 63, 88, 56, TFT_BLACK);
 	tft.fillRect(CENTER_COL_X + 35, 121, 90, 39, TFT_BLACK);
-	const uint16_t fill = tft.color565(18, 74, 104);
+	const uint16_t fill = carDataBannerWarning_ ? tft.color565(150, 70, 0) : tft.color565(18, 74, 104);
 	tft.fillRoundRect(CARDATA_BANNER_X, CARDATA_BANNER_Y, CARDATA_BANNER_WIDTH, CARDATA_BANNER_HEIGHT, 7, fill);
 	tft.drawRoundRect(CARDATA_BANNER_X, CARDATA_BANNER_Y, CARDATA_BANNER_WIDTH, CARDATA_BANNER_HEIGHT, 7, TFT_WHITE);
 	tft.setTextDatum(MC_DATUM);
 	tft.setTextColor(TFT_WHITE, fill);
 	tft.drawString("FICHE VOITURE", RADAR_CENTER_X, CARDATA_BANNER_Y + 13, 2);
-	tft.setTextColor(tft.color565(255, 218, 24), fill);
-	tft.drawString(carDataBannerName_, RADAR_CENTER_X, CARDATA_BANNER_Y + 32, 1);
+	tft.setTextColor(carDataBannerWarning_ ? TFT_WHITE : tft.color565(255, 218, 24), fill);
+	tft.drawString(carDataBannerLine1_, RADAR_CENTER_X, CARDATA_BANNER_Y + 32, 1);
 	tft.setTextColor(tft.color565(200, 200, 200), fill);
-	tft.drawString(String("recuperee - BoP ") + carDataBannerVersion_, RADAR_CENTER_X,
-		CARDATA_BANNER_Y + 47, 1);
+	tft.drawString(carDataBannerLine2_, RADAR_CENTER_X, CARDATA_BANNER_Y + 47, 1);
 	tft.setTextDatum(TL_DATUM);
 }
 

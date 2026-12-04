@@ -1,3 +1,4 @@
+// 29/11/2026 21:00 - Ecran d'attente : ligne de diagnostic (Wi-Fi, paquets GT7, voiture en piste, memoire, places libres de la memoire de reglages NVS) pour comprendre un blocage sur "Waiting for Telemetry" ; fiche voiture : encart aussi en cas d'echec
 // 29/11/2026 15:30 - Fiches voitures (CarData) : demandees au retour en piste (une fois par voiture et par mise sous tension), encart "fiche recuperee" au centre, ecran d'ecart OUI / NON a l'arret ; mode demo : voiture 3352 (GR Supra Racing Concept) pour essayer
 // 11/11/2026 15:45 - Retour en piste : la session continue (ingenieur, boite, suspension) ; nouvelle session seulement apres FAIT ou changement de voiture
 // 08/11/2026 20:45 - Stand : tour d'entree = tour du debut du ralentissement (ligne franchie dans la voie des stands) ; la boite ignore les tours d'entree et de sortie ; lacet transmis a la boite (virage le plus lent)
@@ -61,6 +62,7 @@
 #include "dashboard/SuspensionTrace.h"
 #include "dashboard/BrakeHint.h"
 #include "dashboard/CarData.h"
+#include <nvs.h>
 #if defined(BOARD_RGB_LED_BLUE_PIN)
 #include "dashboard/ShiftLed.h"
 #endif
@@ -79,6 +81,7 @@ static const char *const GT7_ORIGIN_CREDIT = "Based on GT7 Dash by caa1211";
 // Ligne du credit, en bas d'ecran : 20 px sous la zone 320x240 des ecrans d'attente
 // et de reglages (l'ecran de la carte 3248S035 fait 320 px de haut).
 static const int CREDIT_Y = SCREEN_HEIGHT - 12 + 20;
+static const int CONNECTING_DIAGNOSTIC_Y = 190;	// 2 lignes de diagnostic de l'ecran d'attente
 
 // Canonical dashboard state. Telemetry parsing and derived-value logic update
 // this state; the Radar theme decides only how to present it.
@@ -355,8 +358,9 @@ private:
 	bool carDataBannerActive_ = false;	// encart "fiche recuperee" au centre du cadran
 	bool carDataBannerNeedsDraw_ = false;
 	uint32_t carDataBannerStart_ = 0;
-	char carDataBannerName_[32] = "";
-	char carDataBannerVersion_[8] = "";
+	bool carDataBannerWarning_ = false;	// encart orange : fiche non obtenue
+	char carDataBannerLine1_[32] = "";
+	char carDataBannerLine2_[32] = "";
 #if defined(BOARD_RGB_LED_BLUE_PIN)
 	ShiftLed shiftLed;
 #endif
@@ -1338,7 +1342,7 @@ public:
 				brakeHint.reset(handling);
 			}
 			// Fiche de la voiture sur le site (une fois par voiture et par mise sous tension).
-			carData.request(currentCarCode);
+			requestCarSheet();
 			if (carChanged)
 			{
 				engineer.selectCar(currentCarCode);
@@ -1563,7 +1567,7 @@ public:
 			screenOffByUser = false;
 			forceUpdate = true;
 			// Demande de la fiche, comme a un retour en piste.
-			carData.request(currentCarCode);
+			requestCarSheet();
 		}
 	}
 
@@ -1847,6 +1851,7 @@ public:
 
 			connectingAnimationStep = 0;
 			lastConnectingAnimationTime = 0;
+			lastConnectingDiagnosticTime = 0;
 			connectingScreenActive = true;
 		}
 
@@ -1871,6 +1876,44 @@ public:
 
 			drawConnectingBar();
 		}
+
+		if (now - lastConnectingDiagnosticTime >= 1000)
+		{
+			lastConnectingDiagnosticTime = now;
+			drawConnectingDiagnostics(now);
+		}
+	}
+
+	// Diagnostic de l'ecran d'attente : pourquoi le tableau de bord ne s'affiche pas.
+	unsigned long lastConnectingDiagnosticTime = 0;
+
+	void drawConnectingDiagnostics(unsigned long now)
+	{
+		String text;
+		if (WiFi.status() != WL_CONNECTED)
+			text = "Wi-Fi deconnecte";
+		else
+		{
+			text = String("Wi-Fi ") + static_cast<int>(WiFi.RSSI()) + " dBm - ";
+			if (!hasReceivedGT7Packet)
+				text += "aucun paquet GT7 recu";
+			else if (now - lastGT7PacketTime < RESET_WAITING_TIME * 1000UL)
+				text += gt7CarOnTrack ? "paquets GT7 recus, en piste" : "paquets GT7 recus, hors piste";
+			else
+				text += String("dernier paquet GT7 il y a ") + ((now - lastGT7PacketTime) / 1000UL) + " s";
+		}
+		String memory = String("memoire ") + (ESP.getMaxAllocHeap() / 1024) + " Ko";
+		// Memoire de reglages (NVS) : places libres / total (1 place = 32 octets).
+		nvs_stats_t nvsStats;
+		if (nvs_get_stats(nullptr, &nvsStats) == ESP_OK)
+			memory += String(" - reglages (NVS) : ") + static_cast<int>(nvsStats.free_entries) +
+				" places libres sur " + static_cast<int>(nvsStats.total_entries);
+		tft.setTextDatum(MC_DATUM);
+		tft.setTextColor(tft.color565(120, 120, 120), TFT_BLACK);
+		tft.setTextPadding(SCREEN_WIDTH - 16);
+		tft.drawString(text, SCREEN_WIDTH / 2, CONNECTING_DIAGNOSTIC_Y, 1);
+		tft.drawString(memory, SCREEN_WIDTH / 2, CONNECTING_DIAGNOSTIC_Y + 14, 1);
+		tft.setTextPadding(0);
 	}
 
 	bool isActiveValue(String value)

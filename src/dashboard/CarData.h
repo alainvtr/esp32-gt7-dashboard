@@ -1,3 +1,5 @@
+// 29/11/2026 21:15 - save() signale un echec d'ecriture en flash (memoire de reglages pleine ?)
+// 29/11/2026 21:00 - Delai de negociation TLS ramene a CARDATA_TIMEOUT_MS (120 s par defaut : une tache bloquee faisait ignorer en silence les voitures suivantes) ; request() et poll() rendent un etat, affiche a l'ecran en cas d'echec
 // 29/11/2026 15:30 - Creation : fiches voitures Gr.1 a Gr.4 telechargees depuis la branche cars-data du fork (robot GitHub), comparees a ce que le HUD utilise et memorisees en flash
 #pragma once
 
@@ -61,6 +63,28 @@ public:
 
 	enum FetchStatus : uint8_t { FETCH_IDLE, FETCH_RUNNING, FETCH_DONE };
 
+	// Suite donnee a une demande (affichee a l'ecran si ce n'est pas un depart normal).
+	enum RequestResult : uint8_t
+	{
+		REQUEST_STARTED,	// telechargement lance
+		REQUEST_ALREADY_DONE,	// voiture deja demandee depuis la mise sous tension
+		REQUEST_NO_CAR,	// code voiture inconnu (0)
+		REQUEST_BUSY,	// telechargement precedent pas encore termine
+		REQUEST_NO_WIFI,	// Wi-Fi deconnecte
+		REQUEST_LOW_MEMORY,	// pas assez de memoire d'un seul tenant pour HTTPS
+		REQUEST_TASK_FAILED,	// tache non creee
+	};
+
+	// Resultat d'un telechargement termine.
+	enum PollResult : uint8_t
+	{
+		POLL_NONE,	// rien de nouveau
+		POLL_SHEET,	// fiche valide
+		POLL_NOT_FOUND,	// pas de fiche pour cette voiture (Gr.N...) : normal
+		POLL_UNREADABLE,	// fiche recue mais illisible
+		POLL_FAILED,	// erreur reseau (code dans lastHttpCode())
+	};
+
 	static const char *fieldLabel(int field)
 	{
 		static const char *const labels[FIELD_COUNT] = {
@@ -100,10 +124,21 @@ public:
 	// Telechargement
 	// ---------------------------------------------------------------------
 	// Demande la fiche de la voiture (une seule fois par mise sous tension).
-	void request(int32_t carCode)
+	RequestResult request(int32_t carCode)
 	{
-		if (carCode <= 0 || carCode == lastRequested_ || status_ != FETCH_IDLE) return;
-		if (WiFi.status() != WL_CONNECTED) return;
+		if (carCode <= 0) return REQUEST_NO_CAR;
+		if (carCode == lastRequested_) return REQUEST_ALREADY_DONE;
+		if (status_ != FETCH_IDLE)
+		{
+			Serial.printf("[CarData] voiture %ld : telechargement precedent en cours depuis %lu s\n",
+				static_cast<long>(carCode), (millis() - jobStart_) / 1000UL);
+			return REQUEST_BUSY;
+		}
+		if (WiFi.status() != WL_CONNECTED)
+		{
+			Serial.println("[CarData] Wi-Fi deconnecte, fiche non demandee");
+			return REQUEST_NO_WIFI;
+		}
 		// La connexion HTTPS a besoin d'un bloc d'environ 40 Ko d'un seul tenant.
 		const uint32_t largest = ESP.getMaxAllocHeap();
 		Serial.printf("[CarData] voiture %ld : memoire libre %u o, plus grand bloc %u o\n",
@@ -111,39 +146,49 @@ public:
 		if (largest < CARDATA_MIN_FREE_BLOCK)
 		{
 			Serial.println("[CarData] memoire insuffisante, fiche non demandee");
-			return;
+			return REQUEST_LOW_MEMORY;
 		}
 		lastRequested_ = carCode;
 		jobCode_ = carCode;
 		jobHttp_ = 0;
 		jobBody_[0] = '\0';
+		jobStart_ = millis();
 		status_ = FETCH_RUNNING;
 		if (xTaskCreatePinnedToCore(fetchTask, "cardata", CARDATA_TASK_STACK, this, 1, nullptr, 0) != pdPASS)
 		{
 			Serial.println("[CarData] tache de telechargement non creee");
 			status_ = FETCH_IDLE;
 			lastRequested_ = 0;	// nouvel essai au prochain retour en piste
+			return REQUEST_TASK_FAILED;
 		}
+		return REQUEST_STARTED;
 	}
 
-	// A appeler a chaque boucle : true quand une fiche valide vient d'arriver.
-	bool poll(Sheet &sheet)
+	// A appeler a chaque boucle : resultat d'un telechargement termine.
+	PollResult poll(Sheet &sheet)
 	{
-		if (status_ != FETCH_DONE) return false;
+		if (status_ != FETCH_DONE) return POLL_NONE;
 		const int httpCode = jobHttp_;
-		const bool ok = httpCode == 200 && parse(jobBody_, jobCode_, sheet);
-		if (httpCode == 200 && !ok)
-			Serial.println("[CarData] fiche illisible");
+		lastHttpCode_ = httpCode;
+		PollResult result;
+		if (httpCode == 200)
+			result = parse(jobBody_, jobCode_, sheet) ? POLL_SHEET : POLL_UNREADABLE;
 		else if (httpCode == 404)
-			Serial.println("[CarData] pas de fiche pour cette voiture");
-		else if (httpCode != 200)
+			result = POLL_NOT_FOUND;
+		else
 		{
-			Serial.printf("[CarData] echec du telechargement (%d)\n", httpCode);
+			result = POLL_FAILED;
 			lastRequested_ = 0;	// erreur reseau : nouvel essai au prochain retour en piste
 		}
+		Serial.printf("[CarData] voiture %ld : reponse %d en %lu ms%s\n",
+			static_cast<long>(jobCode_), httpCode, millis() - jobStart_,
+			result == POLL_SHEET ? ", fiche lue" : result == POLL_NOT_FOUND ? ", pas de fiche" :
+			result == POLL_UNREADABLE ? ", fiche illisible" : ", echec");
 		status_ = FETCH_IDLE;
-		return ok;
+		return result;
 	}
+
+	int lastHttpCode() const { return lastHttpCode_; }
 
 	// ---------------------------------------------------------------------
 	// Fiches memorisees
@@ -169,9 +214,10 @@ public:
 		return true;
 	}
 
-	void save(const Sheet &sheet)
+	// false si l'ecriture en flash a echoue (espace de reglages plein, par exemple).
+	bool save(const Sheet &sheet)
 	{
-		if (!ready_ || sheet.carCode <= 0) return;
+		if (!ready_ || sheet.carCode <= 0) return false;
 		StoredSheet stored;
 		stored.group = sheet.group;
 		memcpy(stored.version, sheet.version, sizeof(stored.version));
@@ -180,7 +226,10 @@ public:
 			stored.values[f - FIRST_STORED_FIELD] = sheet.values.v[f];
 		char key[16];
 		makeKey('s', sheet.carCode, key, sizeof(key));
-		prefs_.putBytes(key, &stored, sizeof(stored));
+		const bool saved = prefs_.putBytes(key, &stored, sizeof(stored)) == sizeof(stored);
+		if (!saved)
+			Serial.printf("[CarData] voiture %ld : fiche NON enregistree en flash\n", static_cast<long>(sheet.carCode));
+		return saved;
 	}
 
 	// Empreinte des valeurs refusees par NON : on ne redemande pas pour les memes.
@@ -293,6 +342,8 @@ private:
 			// figer dans le firmware un certificat racine qui change).
 			WiFiClientSecure client;
 			client.setInsecure();
+			// Sans cela, la negociation TLS peut attendre jusqu'a 120 s (valeur par defaut).
+			client.setHandshakeTimeout((CARDATA_TIMEOUT_MS + 999) / 1000);
 			HTTPClient http;
 			http.setConnectTimeout(CARDATA_TIMEOUT_MS);
 			http.setTimeout(CARDATA_TIMEOUT_MS);
@@ -378,6 +429,8 @@ private:
 	Preferences prefs_;
 	bool ready_ = false;
 	int32_t lastRequested_ = 0;
+	int lastHttpCode_ = 0;
+	uint32_t jobStart_ = 0;
 	// Echange avec la tache de telechargement (status_ publie en dernier).
 	volatile FetchStatus status_ = FETCH_IDLE;
 	volatile int32_t jobCode_ = 0;
