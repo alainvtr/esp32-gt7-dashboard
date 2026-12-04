@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 04/12/2026 16:30 - Ajout du catalogue complet cars/all.txt (une ligne par voiture), lu par le HUD une seule fois au demarrage
 # 29/11/2026 15:20 - Creation : robot de mise a jour des fiches voitures Gr.1 a Gr.4
 #                    (site officiel gran-turismo.com + BoP GT Engine) pour le HUD
 """
@@ -262,6 +263,9 @@ def write_files(out_dir, official, matched, version):
         old.unlink()
     index = [f"# Fiches voitures GT7 Gr.1-4 - BoP version {version}",
              "# code | groupe | transmission | BoP GT Engine | nom"]
+    # Catalogue lu par le HUD : code|groupe|transmission|rpm puissance|rpm couple|
+    # % poids AV|BoP H PS|kg|BoP M PS|kg|BoP B PS|kg|nom (nom en dernier)
+    catalog = [f"ver={version}", f"count={len(official)}"]
     for car_id in sorted(official, key=int):
         c = official[car_id]
         d = matched.get(car_id, {})
@@ -280,7 +284,12 @@ def write_files(out_dir, official, matched, version):
             lines.append(f"{bop}={ps},{kg}")   # puissance PS, poids kg
         (out / f"{car_id}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         index.append(f"{car_id} | Gr.{c['grp']} | {c['dt']} | {'oui' if d else 'NON'} | {c['name']}")
+        bop = [str(x) for b in BOP_TYPES for x in d.get(b, (0, 0))]
+        name = c["name"].replace("|", "/")
+        catalog.append("|".join([car_id, c["grp"], c["dt"], str(c["rpm_pwr"]), str(c["rpm_trq"]),
+                                 str(d.get("bal", 0))] + bop + [name]))
     (out / "index.txt").write_text("\n".join(index) + "\n", encoding="utf-8")
+    (out / "all.txt").write_text("\n".join(catalog) + "\n", encoding="utf-8")
 
 
 def main():

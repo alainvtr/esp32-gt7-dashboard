@@ -1,3 +1,4 @@
+// 04/12/2026 16:30 - Fiches voitures : adresse du catalogue complet (all.txt) lu au demarrage, plus de pile de tache de telechargement
 // 29/11/2026 15:30 - Ajout des reglages des fiches voitures telechargees (adresse, delais, memoire, encart) ; seuils existants inchanges
 // 11/11/2026 15:45 - Ajout des reglages du braquage en trop et de l'encadrement des conseils antiroulis ; seuils existants inchanges
 // 08/11/2026 20:45 - Ajout des reglages de la boite (lacet du virage lent, bornes des changements de rapport) et de la regle globale de l'ingenieur ; seuils existants inchanges
@@ -9,6 +10,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stddef.h>
 
 // ============================================================================
 // REGLAGES AJUSTABLES
@@ -149,11 +151,11 @@ static constexpr float BRAKE_HINT_STRAIGHT_YAW = 0.05f;	// ... sans virage (rad/
 
 // ---------------------------------------------------------------------------
 // Fiches voitures Gr.1 a Gr.4 (robot GitHub, branche cars-data) : voir
-// src/dashboard/CarData.h. Le code voiture et ".txt" sont ajoutes a l'adresse.
+// src/dashboard/CarData.h. Catalogue complet lu une fois au demarrage.
 // ---------------------------------------------------------------------------
-static constexpr char CARDATA_BASE_URL[] =
-	"https://raw.githubusercontent.com/alainvtr/esp32-gt7-dashboard/cars-data/cars/";
+static constexpr char CARDATA_CATALOG_URL[] =
+	"https://raw.githubusercontent.com/alainvtr/esp32-gt7-dashboard/cars-data/cars/all.txt";
 static constexpr uint16_t CARDATA_TIMEOUT_MS = 5000;	// connexion et reponse
-static constexpr uint32_t CARDATA_MIN_FREE_BLOCK = 50000;	// octets d'un seul tenant pour HTTPS, sinon pas de demande
-static constexpr uint32_t CARDATA_TASK_STACK = 12288;	// pile de la tache de telechargement (octets)
+static constexpr uint32_t CARDATA_MIN_FREE_BLOCK = 50000;	// octets d'un seul tenant pour HTTPS, sinon pas de chargement
+static constexpr size_t CARDATA_MAX_CARS = 400;	// garde-fou sur la taille du catalogue
 static constexpr uint32_t CARDATA_BANNER_MS = 3000;	// duree de l'encart "fiche recuperee"

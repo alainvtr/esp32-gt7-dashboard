@@ -1,3 +1,4 @@
+// 04/12/2026 16:30 - Catalogue lu au demarrage (ensureCarCatalog, avant la telemetrie) ; au retour en piste, fiche prise dans le catalogue en memoire, sans reseau ; encart orange si le catalogue n'a pas pu etre charge
 // 29/11/2026 21:15 - Encart orange si la fiche n'a pas pu etre enregistree en flash
 // 29/11/2026 21:00 - Encart aussi en cas d'echec (Wi-Fi, memoire, telechargement precedent bloque, erreur reseau ou fiche illisible), sur fond orange ; "pas de fiche" (Gr.N) reste silencieux
 // 29/11/2026 15:30 - Creation : fiches voitures telechargees (CarData.h) - encart "fiche recuperee" de 3 s au centre du cadran, ecran d'ecart OUI / NON a l'arret, pastille BoP H / M / B de l'ingenieur, nom de la voiture dans les bandeaux
@@ -156,50 +157,58 @@ void handleIncomingCarSheet(const CarData::Sheet &incoming)
 	carDataPending_ = true;
 }
 
-// Demande de la fiche au retour en piste ; un empechement est signale par l'encart.
-void requestCarSheet()
+// Une seule fois, a la premiere boucle (Wi-Fi connecte, memoire encore d'un seul
+// tenant) : telechargement du catalogue des fiches, message sur l'ecran d'attente.
+void ensureCarCatalog()
 {
-	const CarData::RequestResult result = carData.request(currentCarCode);
-	switch (result)
+	if (carData.loadResult() != CarData::LOAD_NOT_DONE) return;
+	tft.setTextDatum(MC_DATUM);
+	tft.setTextColor(tft.color565(120, 120, 120), TFT_BLACK);
+	tft.setTextPadding(SCREEN_WIDTH - 16);
+	tft.drawString("Chargement des fiches voitures...", SCREEN_WIDTH / 2, CONNECTING_DIAGNOSTIC_Y + 28, 1);
+	tft.setTextPadding(0);
+	carData.loadCatalog();
+	lastConnectingDiagnosticTime = 0;	// resultat affiche tout de suite
+}
+
+// Etat du catalogue pour l'ecran d'attente.
+String carCatalogStatus() const
+{
+	switch (carData.loadResult())
 	{
-	case CarData::REQUEST_BUSY:
-		startCarDataWarning("telechargement precedent", "toujours en cours");
-		break;
-	case CarData::REQUEST_NO_WIFI:
-		startCarDataWarning("Wi-Fi deconnecte", "fiche non demandee");
-		break;
-	case CarData::REQUEST_LOW_MEMORY:
-		startCarDataWarning("memoire insuffisante",
-			String("bloc libre ") + (ESP.getMaxAllocHeap() / 1024) + " Ko");
-		break;
-	case CarData::REQUEST_TASK_FAILED:
-		startCarDataWarning("tache non creee", "nouvel essai au retour en piste");
-		break;
-	default:	// lance, deja fait, pas de voiture : rien a afficher
-		break;
+	case CarData::LOAD_OK:
+		return String("fiches voitures : ") + static_cast<int>(carData.catalogCount()) +
+			" (BoP " + carData.catalogVersion() + ")";
+	case CarData::LOAD_NO_WIFI: return "fiches voitures : Wi-Fi deconnecte au demarrage";
+	case CarData::LOAD_LOW_MEMORY: return "fiches voitures : memoire insuffisante au demarrage";
+	case CarData::LOAD_FAILED:
+		return String("fiches voitures : echec reseau (") + carData.lastHttpCode() + ")";
+	case CarData::LOAD_UNREADABLE: return "fiches voitures : catalogue illisible";
+	default: return "fiches voitures : pas encore chargees";
 	}
 }
 
-// A chaque boucle : fiche telechargee, fin de l'encart, ecran d'ecart a l'arret.
+// Retour en piste : fiche de la voiture prise dans le catalogue (sans reseau).
+void offerCarSheet()
+{
+	if (carData.loadResult() != CarData::LOAD_OK)
+	{
+		// Signale une fois par mise sous tension que les fiches manquent.
+		if (!carCatalogWarningShown_)
+		{
+			carCatalogWarningShown_ = true;
+			startCarDataWarning("fiches voitures absentes", "redemarrer le HUD");
+		}
+		return;
+	}
+	CarData::Sheet sheet;
+	if (carData.find(currentCarCode, sheet))	// pas de fiche (Gr.N) : rien a faire
+		handleIncomingCarSheet(sheet);
+}
+
+// A chaque boucle : fin de l'encart, ecran d'ecart a l'arret.
 void updateCarData()
 {
-	CarData::Sheet incoming;
-	switch (carData.poll(incoming))
-	{
-	case CarData::POLL_SHEET:
-		handleIncomingCarSheet(incoming);
-		break;
-	case CarData::POLL_UNREADABLE:
-		startCarDataWarning("fiche illisible", String("voiture ") + currentCarCode);
-		break;
-	case CarData::POLL_FAILED:
-		startCarDataWarning(String("echec reseau (") + carData.lastHttpCode() + ")",
-			"nouvel essai au retour en piste");
-		break;
-	default:	// rien de nouveau, ou pas de fiche (Gr.N) : normal
-		break;
-	}
-
 	if (carDataBannerActive_ && millis() - carDataBannerStart_ >= CARDATA_BANNER_MS)
 		endCarDataBanner();
 

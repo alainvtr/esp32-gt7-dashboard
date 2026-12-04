@@ -1,3 +1,4 @@
+// 04/12/2026 16:30 - Catalogue complet (cars/all.txt) telecharge UNE fois au demarrage, avant la telemetrie, puis garde en memoire vive : apres un premier telechargement HTTPS en course, le plus grand bloc libre tombait de ~95 Ko a ~45 Ko (memoire fragmentee) et plus aucune fiche ne pouvait etre demandee ; plus de tache FreeRTOS
 // 29/11/2026 21:15 - save() signale un echec d'ecriture en flash (memoire de reglages pleine ?)
 // 29/11/2026 21:00 - Delai de negociation TLS ramene a CARDATA_TIMEOUT_MS (120 s par defaut : une tache bloquee faisait ignorer en silence les voitures suivantes) ; request() et poll() rendent un etat, affiche a l'ecran en cas d'echec
 // 29/11/2026 15:30 - Creation : fiches voitures Gr.1 a Gr.4 telechargees depuis la branche cars-data du fork (robot GitHub), comparees a ce que le HUD utilise et memorisees en flash
@@ -10,17 +11,21 @@
 #include <HTTPClient.h>
 #include "tuning.h"
 
-// Fiche d'une voiture, produite chaque semaine par le robot GitHub
-// (scripts/update_cars_data.py) dans la branche "cars-data" du fork :
-//   id=3352  name=...  ver=1.72  grp=3  dt=FR  rpm_pwr=6800  rpm_trq=6000
-//   bal_f=52  h=PS,kg  m=PS,kg  l=PS,kg
+// Fiches produites chaque semaine par le robot GitHub (scripts/update_cars_data.py)
+// dans la branche "cars-data" du fork. Le HUD lit le catalogue complet cars/all.txt :
+//   ver=1.72
+//   count=122
+//   3352|3|FR|6800|6000|52|474|1243|474|1243|470|1250|GR Supra Racing Concept '18
+//   (code|groupe|transmission|regime puissance max|regime couple max|% poids AV|
+//    BoP H PS|kg|BoP M PS|kg|BoP B PS|kg|nom)
 // Transmission et regimes viennent du site officiel (valeurs d'origine) ; puissance
 // et poids sous BoP (3 types de circuits) et repartition des masses de GT Engine.
 //
-// Le telechargement (HTTPS, une seconde environ) tourne dans une tache FreeRTOS
-// sur le coeur 0 : le tableau de bord (coeur 1) n'est jamais bloque. Une voiture
-// n'est demandee qu'une fois par mise sous tension. Pas de fiche (Gr.N, voiture
-// inconnue) : rien ne se passe.
+// Le catalogue (environ 10 Ko) est telecharge UNE seule fois, au demarrage, avant
+// la telemetrie : la connexion HTTPS a besoin d'environ 40 Ko d'un seul tenant, qui
+// ne se retrouvent plus une fois la memoire morcelee par la reception des paquets
+// GT7. Il est ensuite garde en memoire vive (environ 7 Ko) et consulte a chaque
+// retour en piste, sans reseau. Pas de fiche (Gr.N, voiture inconnue) : rien ne se passe.
 //
 // Memoire : transmission et regimes restent ou ils etaient (RaceEngineer : cles
 // "c" et "m") ; cette classe ne garde en flash (espace "gt7car") que le reste de
@@ -61,28 +66,15 @@ public:
 		Values values;
 	};
 
-	enum FetchStatus : uint8_t { FETCH_IDLE, FETCH_RUNNING, FETCH_DONE };
-
-	// Suite donnee a une demande (affichee a l'ecran si ce n'est pas un depart normal).
-	enum RequestResult : uint8_t
+	// Resultat du chargement du catalogue au demarrage.
+	enum LoadResult : uint8_t
 	{
-		REQUEST_STARTED,	// telechargement lance
-		REQUEST_ALREADY_DONE,	// voiture deja demandee depuis la mise sous tension
-		REQUEST_NO_CAR,	// code voiture inconnu (0)
-		REQUEST_BUSY,	// telechargement precedent pas encore termine
-		REQUEST_NO_WIFI,	// Wi-Fi deconnecte
-		REQUEST_LOW_MEMORY,	// pas assez de memoire d'un seul tenant pour HTTPS
-		REQUEST_TASK_FAILED,	// tache non creee
-	};
-
-	// Resultat d'un telechargement termine.
-	enum PollResult : uint8_t
-	{
-		POLL_NONE,	// rien de nouveau
-		POLL_SHEET,	// fiche valide
-		POLL_NOT_FOUND,	// pas de fiche pour cette voiture (Gr.N...) : normal
-		POLL_UNREADABLE,	// fiche recue mais illisible
-		POLL_FAILED,	// erreur reseau (code dans lastHttpCode())
+		LOAD_NOT_DONE,	// pas encore tente
+		LOAD_OK,	// catalogue en memoire
+		LOAD_NO_WIFI,	// Wi-Fi deconnecte
+		LOAD_LOW_MEMORY,	// pas assez de memoire d'un seul tenant pour HTTPS
+		LOAD_FAILED,	// erreur reseau (code dans lastHttpCode())
+		LOAD_UNREADABLE,	// fichier recu mais illisible
 	};
 
 	static const char *fieldLabel(int field)
@@ -121,71 +113,36 @@ public:
 	}
 
 	// ---------------------------------------------------------------------
-	// Telechargement
+	// Catalogue : telecharge au demarrage, puis consulte en memoire vive
 	// ---------------------------------------------------------------------
-	// Demande la fiche de la voiture (une seule fois par mise sous tension).
-	RequestResult request(int32_t carCode)
+	LoadResult loadCatalog()
 	{
-		if (carCode <= 0) return REQUEST_NO_CAR;
-		if (carCode == lastRequested_) return REQUEST_ALREADY_DONE;
-		if (status_ != FETCH_IDLE)
-		{
-			Serial.printf("[CarData] voiture %ld : telechargement precedent en cours depuis %lu s\n",
-				static_cast<long>(carCode), (millis() - jobStart_) / 1000UL);
-			return REQUEST_BUSY;
-		}
-		if (WiFi.status() != WL_CONNECTED)
-		{
-			Serial.println("[CarData] Wi-Fi deconnecte, fiche non demandee");
-			return REQUEST_NO_WIFI;
-		}
-		// La connexion HTTPS a besoin d'un bloc d'environ 40 Ko d'un seul tenant.
-		const uint32_t largest = ESP.getMaxAllocHeap();
-		Serial.printf("[CarData] voiture %ld : memoire libre %u o, plus grand bloc %u o\n",
-			static_cast<long>(carCode), ESP.getFreeHeap(), largest);
-		if (largest < CARDATA_MIN_FREE_BLOCK)
-		{
-			Serial.println("[CarData] memoire insuffisante, fiche non demandee");
-			return REQUEST_LOW_MEMORY;
-		}
-		lastRequested_ = carCode;
-		jobCode_ = carCode;
-		jobHttp_ = 0;
-		jobBody_[0] = '\0';
-		jobStart_ = millis();
-		status_ = FETCH_RUNNING;
-		if (xTaskCreatePinnedToCore(fetchTask, "cardata", CARDATA_TASK_STACK, this, 1, nullptr, 0) != pdPASS)
-		{
-			Serial.println("[CarData] tache de telechargement non creee");
-			status_ = FETCH_IDLE;
-			lastRequested_ = 0;	// nouvel essai au prochain retour en piste
-			return REQUEST_TASK_FAILED;
-		}
-		return REQUEST_STARTED;
+		loadResult_ = downloadCatalog();
+		Serial.printf("[CarData] catalogue : resultat %d, %u fiches, BoP %s, plus grand bloc libre %u o\n",
+			loadResult_, static_cast<unsigned>(count_), version_, ESP.getMaxAllocHeap());
+		return loadResult_;
 	}
 
-	// A appeler a chaque boucle : resultat d'un telechargement termine.
-	PollResult poll(Sheet &sheet)
+	LoadResult loadResult() const { return loadResult_; }
+	size_t catalogCount() const { return count_; }
+	const char *catalogVersion() const { return version_; }
+
+	// Fiche de la voiture dans le catalogue (false : pas de fiche, Gr.N par exemple).
+	bool find(int32_t carCode, Sheet &sheet) const
 	{
-		if (status_ != FETCH_DONE) return POLL_NONE;
-		const int httpCode = jobHttp_;
-		lastHttpCode_ = httpCode;
-		PollResult result;
-		if (httpCode == 200)
-			result = parse(jobBody_, jobCode_, sheet) ? POLL_SHEET : POLL_UNREADABLE;
-		else if (httpCode == 404)
-			result = POLL_NOT_FOUND;
-		else
+		for (size_t i = 0; i < count_; ++i)
 		{
-			result = POLL_FAILED;
-			lastRequested_ = 0;	// erreur reseau : nouvel essai au prochain retour en piste
+			const Entry &e = entries_[i];
+			if (e.carCode != carCode) continue;
+			sheet = Sheet();
+			sheet.carCode = carCode;
+			sheet.group = e.group;
+			snprintf(sheet.version, sizeof(sheet.version), "%s", version_);
+			snprintf(sheet.name, sizeof(sheet.name), "%s", e.name);
+			memcpy(sheet.values.v, e.values, sizeof(e.values));
+			return true;
 		}
-		Serial.printf("[CarData] voiture %ld : reponse %d en %lu ms%s\n",
-			static_cast<long>(jobCode_), httpCode, millis() - jobStart_,
-			result == POLL_SHEET ? ", fiche lue" : result == POLL_NOT_FOUND ? ", pas de fiche" :
-			result == POLL_UNREADABLE ? ", fiche illisible" : ", echec");
-		status_ = FETCH_IDLE;
-		return result;
+		return false;
 	}
 
 	int lastHttpCode() const { return lastHttpCode_; }
@@ -330,14 +287,24 @@ private:
 		snprintf(key, size, "%c%ld", prefix, static_cast<long>(carCode));
 	}
 
-	static void fetchTask(void *arg)
+	// Une fiche du catalogue en memoire vive (environ 56 octets).
+	struct Entry
 	{
-		CarData *self = static_cast<CarData *>(arg);
-		char url[160];
-		snprintf(url, sizeof(url), "%s%ld.txt", CARDATA_BASE_URL, static_cast<long>(self->jobCode_));
-		int httpCode = -1;
+		int32_t carCode;
+		uint8_t group;
+		uint16_t values[FIELD_COUNT];
+		char name[32];	// comme Sheet::name
+	};
+
+	LoadResult downloadCatalog()
+	{
+		if (WiFi.status() != WL_CONNECTED) return LOAD_NO_WIFI;
+		Serial.printf("[CarData] catalogue : memoire libre %u o, plus grand bloc %u o\n",
+			ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+		if (ESP.getMaxAllocHeap() < CARDATA_MIN_FREE_BLOCK) return LOAD_LOW_MEMORY;
+		String body;
 		{
-			// Fiche publique de quelques chiffres, verifies a la lecture et soumis a
+			// Fichier public de quelques chiffres, verifies a la lecture et soumis a
 			// OUI / NON en cas d'ecart : pas de verification du certificat (evite de
 			// figer dans le firmware un certificat racine qui change).
 			WiFiClientSecure client;
@@ -347,68 +314,79 @@ private:
 			HTTPClient http;
 			http.setConnectTimeout(CARDATA_TIMEOUT_MS);
 			http.setTimeout(CARDATA_TIMEOUT_MS);
-			if (http.begin(client, url))
+			lastHttpCode_ = -1;
+			if (http.begin(client, CARDATA_CATALOG_URL))
 			{
-				httpCode = http.GET();
-				if (httpCode == 200)
-				{
-					const String body = http.getString();
-					snprintf(self->jobBody_, sizeof(self->jobBody_), "%s", body.c_str());
-				}
+				lastHttpCode_ = http.GET();
+				if (lastHttpCode_ == 200) body = http.getString();
 				http.end();
 			}
-		}
-		self->jobHttp_ = httpCode;
-		self->status_ = FETCH_DONE;
-		vTaskDelete(nullptr);
+		}	// connexion HTTPS liberee ici, avant d'allouer le catalogue
+		if (lastHttpCode_ != 200) return LOAD_FAILED;
+		return parseCatalog(body.c_str()) ? LOAD_OK : LOAD_UNREADABLE;
 	}
 
-	// Lecture "cle=valeur", une par ligne ; valeurs hors bornes ignorees (0 = inconnu).
-	static bool parse(const char *body, int32_t carCode, Sheet &sheet)
+	// Lignes "ver=", "count=" puis une ligne par voiture (voir l'en-tete du fichier).
+	bool parseCatalog(const char *text)
 	{
-		sheet = Sheet();
-		sheet.carCode = carCode;
-		bool idOk = false;
-		const char *line = body;
+		size_t expected = 0;
+		const char *line = text;
 		while (*line)
 		{
 			const char *end = strchr(line, '\n');
 			const size_t length = end ? static_cast<size_t>(end - line) : strlen(line);
-			char text[64];
-			const size_t copy = min(length, sizeof(text) - 1);
-			memcpy(text, line, copy);
-			text[copy] = '\0';
-			if (copy > 0 && text[copy - 1] == '\r') text[copy - 1] = '\0';
-			char *equal = strchr(text, '=');
-			if (equal)
+			char buffer[128];
+			const size_t copy = min(length, sizeof(buffer) - 1);
+			memcpy(buffer, line, copy);
+			buffer[copy] = '\0';
+			if (copy > 0 && buffer[copy - 1] == '\r') buffer[copy - 1] = '\0';
+
+			if (!strncmp(buffer, "ver=", 4))
+				snprintf(version_, sizeof(version_), "%s", buffer + 4);
+			else if (!strncmp(buffer, "count=", 6))
 			{
-				*equal = '\0';
-				const char *key = text;
-				const char *value = equal + 1;
-				if (!strcmp(key, "id")) idOk = atol(value) == carCode;
-				else if (!strcmp(key, "name")) snprintf(sheet.name, sizeof(sheet.name), "%s", value);
-				else if (!strcmp(key, "ver")) snprintf(sheet.version, sizeof(sheet.version), "%s", value);
-				else if (!strcmp(key, "grp")) sheet.group = static_cast<uint8_t>(bounded(atol(value), 1, 4));
-				else if (!strcmp(key, "dt")) sheet.values.v[F_DRIVE] = driveCode(value);
-				else if (!strcmp(key, "rpm_trq")) sheet.values.v[F_RPM_TORQUE] = bounded(atol(value), 500, ENGINE_RPM_MAX);
-				else if (!strcmp(key, "rpm_pwr")) sheet.values.v[F_RPM_POWER] = bounded(atol(value), 500, ENGINE_RPM_MAX);
-				else if (!strcmp(key, "bal_f")) sheet.values.v[F_BALANCE] = bounded(atol(value), 10, 90);
-				else if (!strcmp(key, "h")) parsePowerWeight(value, sheet.values, F_PS_H);
-				else if (!strcmp(key, "m")) parsePowerWeight(value, sheet.values, F_PS_M);
-				else if (!strcmp(key, "l")) parsePowerWeight(value, sheet.values, F_PS_L);
+				expected = static_cast<size_t>(atol(buffer + 6));
+				if (expected == 0 || expected > CARDATA_MAX_CARS || entries_) return false;
+				entries_ = static_cast<Entry *>(calloc(expected, sizeof(Entry)));
+				if (!entries_) return false;
+				capacity_ = expected;
+			}
+			else if (entries_ && count_ < capacity_ && buffer[0] >= '0' && buffer[0] <= '9')
+			{
+				if (parseCarLine(buffer, entries_[count_])) ++count_;
 			}
 			if (!end) break;
 			line = end + 1;
 		}
-		return idOk;
+		return count_ > 0;
 	}
 
-	// "474,1243" -> puissance (PS) puis poids (kg).
-	static void parsePowerWeight(const char *value, Values &values, int powerField)
+	// "3352|3|FR|6800|6000|52|474|1243|474|1243|470|1250|nom" (nom en dernier).
+	static bool parseCarLine(char *buffer, Entry &e)
 	{
-		values.v[powerField] = bounded(atol(value), 50, 3000);
-		const char *comma = strchr(value, ',');
-		values.v[powerField + 1] = comma ? bounded(atol(comma + 1), 300, 3000) : 0;
+		char *fields[13];
+		int n = 0;
+		char *cursor = buffer;
+		fields[n++] = cursor;
+		while (n < 13 && (cursor = strchr(cursor, '|')) != nullptr)
+		{
+			*cursor++ = '\0';
+			fields[n++] = cursor;
+		}
+		if (n != 13) return false;
+		e.carCode = atol(fields[0]);
+		e.group = static_cast<uint8_t>(bounded(atol(fields[1]), 1, 4));
+		e.values[F_DRIVE] = driveCode(fields[2]);
+		e.values[F_RPM_POWER] = bounded(atol(fields[3]), 500, ENGINE_RPM_MAX);
+		e.values[F_RPM_TORQUE] = bounded(atol(fields[4]), 500, ENGINE_RPM_MAX);
+		e.values[F_BALANCE] = bounded(atol(fields[5]), 10, 90);
+		for (int i = 0; i < 3; ++i)
+		{
+			e.values[F_PS_H + 2 * i] = bounded(atol(fields[6 + 2 * i]), 50, 3000);
+			e.values[F_KG_H + 2 * i] = bounded(atol(fields[7 + 2 * i]), 300, 3000);
+		}
+		snprintf(e.name, sizeof(e.name), "%s", fields[12]);
+		return e.carCode > 0;
 	}
 
 	static uint16_t bounded(long value, long low, long high)
@@ -428,12 +406,10 @@ private:
 
 	Preferences prefs_;
 	bool ready_ = false;
-	int32_t lastRequested_ = 0;
+	LoadResult loadResult_ = LOAD_NOT_DONE;
 	int lastHttpCode_ = 0;
-	uint32_t jobStart_ = 0;
-	// Echange avec la tache de telechargement (status_ publie en dernier).
-	volatile FetchStatus status_ = FETCH_IDLE;
-	volatile int32_t jobCode_ = 0;
-	volatile int jobHttp_ = 0;
-	char jobBody_[512] = "";
+	Entry *entries_ = nullptr;	// catalogue (alloue une fois, jamais libere)
+	size_t capacity_ = 0;
+	size_t count_ = 0;
+	char version_[8] = "";
 };

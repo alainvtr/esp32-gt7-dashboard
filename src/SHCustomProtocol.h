@@ -1,3 +1,4 @@
+// 04/12/2026 16:30 - Fiches voitures : catalogue telecharge une fois a la premiere boucle (avant la telemetrie), fiche prise dans ce catalogue au retour en piste ; 3e ligne de diagnostic de l'ecran d'attente (etat du catalogue)
 // 29/11/2026 21:00 - Ecran d'attente : ligne de diagnostic (Wi-Fi, paquets GT7, voiture en piste, memoire, places libres de la memoire de reglages NVS) pour comprendre un blocage sur "Waiting for Telemetry" ; fiche voiture : encart aussi en cas d'echec
 // 29/11/2026 15:30 - Fiches voitures (CarData) : demandees au retour en piste (une fois par voiture et par mise sous tension), encart "fiche recuperee" au centre, ecran d'ecart OUI / NON a l'arret ; mode demo : voiture 3352 (GR Supra Racing Concept) pour essayer
 // 11/11/2026 15:45 - Retour en piste : la session continue (ingenieur, boite, suspension) ; nouvelle session seulement apres FAIT ou changement de voiture
@@ -358,6 +359,7 @@ private:
 	bool carDataBannerActive_ = false;	// encart "fiche recuperee" au centre du cadran
 	bool carDataBannerNeedsDraw_ = false;
 	uint32_t carDataBannerStart_ = 0;
+	bool carCatalogWarningShown_ = false;	// encart "fiches absentes" deja affiche
 	bool carDataBannerWarning_ = false;	// encart orange : fiche non obtenue
 	char carDataBannerLine1_[32] = "";
 	char carDataBannerLine2_[32] = "";
@@ -1342,7 +1344,7 @@ public:
 				brakeHint.reset(handling);
 			}
 			// Fiche de la voiture sur le site (une fois par voiture et par mise sous tension).
-			requestCarSheet();
+			offerCarSheet();
 			if (carChanged)
 			{
 				engineer.selectCar(currentCarCode);
@@ -1567,7 +1569,7 @@ public:
 			screenOffByUser = false;
 			forceUpdate = true;
 			// Demande de la fiche, comme a un retour en piste.
-			requestCarSheet();
+			offerCarSheet();
 		}
 	}
 
@@ -1575,6 +1577,9 @@ public:
 
 	void loop()
 	{
+		// Une seule fois : catalogue des fiches voitures, tant que la memoire est d'un seul tenant.
+		ensureCarCatalog();
+
 #if INCLUDE_GT7_WIFI
 		static uint32_t lastHeartbeatTime = 0;
 		const uint32_t now = millis();
@@ -1913,6 +1918,7 @@ public:
 		tft.setTextPadding(SCREEN_WIDTH - 16);
 		tft.drawString(text, SCREEN_WIDTH / 2, CONNECTING_DIAGNOSTIC_Y, 1);
 		tft.drawString(memory, SCREEN_WIDTH / 2, CONNECTING_DIAGNOSTIC_Y + 14, 1);
+		tft.drawString(carCatalogStatus(), SCREEN_WIDTH / 2, CONNECTING_DIAGNOSTIC_Y + 28, 1);
 		tft.setTextPadding(0);
 	}
 
