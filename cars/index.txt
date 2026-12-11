@@ -67,7 +67,7 @@
 3247 | Gr.4 | FR | oui | Corvette C7 Gr.4
 3248 | Gr.4 | MR | oui | GT by Citroën Gr.4
 3249 | Gr.4 | FR | oui | Viper Gr.4
-3251 | Gr.4 | MR | oui | NSX Gr.4
+3251 | Gr.4 | MR | NON | NSX Gr.4
 3252 | Gr.4 | FR | oui | F-type Gr.4
 3253 | Gr.4 | 4WD | oui | Huracán Gr.4
 3254 | Gr.4 | FR | oui | RC F Gr.4
@@ -122,3 +122,5 @@
 3606 | Gr.1 | 4WD | oui | 9X8 '25
 3607 | Gr.1 | MR | oui | 963 '24
 3609 | Gr.3 | FR | oui | RX-VISION GT3 EVO '26
+3657 | Gr.3 | FR | NON | Prelude Gr.3
+3661 | Gr.4 | MR | oui | NSX Gr.4
