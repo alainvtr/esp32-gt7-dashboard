@@ -1,6 +1,6 @@
 id=1067
 name=XJR-9 '88
-ver=1.72
+ver=1.73
 grp=1
 dt=MR
 rpm_pwr=7200

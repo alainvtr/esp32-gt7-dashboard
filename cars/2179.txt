@@ -1,6 +1,6 @@
 id=2179
 name=Bugatti VGT (Gr.1)
-ver=1.72
+ver=1.73
 grp=1
 dt=4WD
 rpm_pwr=6500

@@ -1,6 +1,6 @@
 id=3397
 name=CLK-LM '98
-ver=1.72
+ver=1.73
 grp=2
 dt=MR
 rpm_pwr=8500

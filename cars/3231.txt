@@ -1,6 +1,6 @@
 id=3231
 name=Scirocco Gr.4
-ver=1.72
+ver=1.73
 grp=4
 dt=FF
 rpm_pwr=7000

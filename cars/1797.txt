@@ -1,6 +1,6 @@
 id=1797
 name=SLS AMG GT3 '11
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=6700

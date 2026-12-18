@@ -1,4 +1,4 @@
-# Fiches voitures GT7 Gr.1-4 - BoP version 1.72
+# Fiches voitures GT7 Gr.1-4 - BoP version 1.73
 # code | groupe | transmission | BoP GT Engine | nom
 116 | Gr.2 | MR | oui | GT-One (TS020) '99
 140 | Gr.3 | MR | oui | NSX GT500 '00
@@ -122,5 +122,5 @@
 3606 | Gr.1 | 4WD | oui | 9X8 '25
 3607 | Gr.1 | MR | oui | 963 '24
 3609 | Gr.3 | FR | oui | RX-VISION GT3 EVO '26
-3657 | Gr.3 | FR | NON | Prelude Gr.3
+3657 | Gr.3 | FR | oui | Prelude Gr.3
 3661 | Gr.4 | MR | oui | NSX Gr.4

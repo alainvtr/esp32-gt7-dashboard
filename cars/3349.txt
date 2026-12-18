@@ -1,6 +1,6 @@
 id=3349
 name=RC F GT500 '16
-ver=1.72
+ver=1.73
 grp=2
 dt=FR
 rpm_pwr=8000

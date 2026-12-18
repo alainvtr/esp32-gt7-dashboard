@@ -1,6 +1,6 @@
 id=3257
 name=650S Gr.4
-ver=1.72
+ver=1.73
 grp=4
 dt=MR
 rpm_pwr=7500

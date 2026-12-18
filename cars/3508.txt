@@ -1,6 +1,6 @@
 id=3508
 name=SUZUKI VGT (Gr.3)
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=10000

@@ -1,6 +1,6 @@
 id=3493
 name=Skyline Super Silhouette '84
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=7500

@@ -1,6 +1,6 @@
 id=485
 name=GT-R GT500 '99
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=5800

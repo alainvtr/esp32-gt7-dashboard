@@ -1,6 +1,6 @@
 id=216
 name=McLaren F1 GTR Race Car '97
-ver=1.72
+ver=1.73
 grp=2
 dt=MR
 rpm_pwr=6500

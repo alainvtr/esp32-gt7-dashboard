@@ -1,6 +1,6 @@
 id=3258
 name=Lancer Evolution Final Gr.4
-ver=1.72
+ver=1.73
 grp=4
 dt=4WD
 rpm_pwr=7000

@@ -1,6 +1,6 @@
 id=3298
 name=TT Cup '16
-ver=1.72
+ver=1.73
 grp=4
 dt=FF
 rpm_pwr=6500

@@ -1,6 +1,6 @@
 id=1470
 name=Supra GT500 '97
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=6900

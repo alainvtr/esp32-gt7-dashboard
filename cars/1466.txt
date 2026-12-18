@@ -1,6 +1,6 @@
 id=1466
 name=GT-R GT500 '08
-ver=1.72
+ver=1.73
 grp=2
 dt=FR
 rpm_pwr=7000

@@ -1,6 +1,6 @@
 id=3523
 name=RS 5 Turbo DTM '19
-ver=1.72
+ver=1.73
 grp=2
 dt=FR
 rpm_pwr=9000

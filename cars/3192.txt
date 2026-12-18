@@ -1,6 +1,6 @@
 id=3192
 name=SLS AMG Gr.4
-ver=1.72
+ver=1.73
 grp=4
 dt=FR
 rpm_pwr=7000

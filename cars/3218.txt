@@ -1,6 +1,6 @@
 id=3218
 name=M6 GT3 Endurance Model '16
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=6100

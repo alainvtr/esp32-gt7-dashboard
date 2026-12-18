@@ -1,11 +1,11 @@
 id=3609
 name=RX-VISION GT3 EVO '26
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=8900
 rpm_trq=6500
 bal_f=48
-h=439,1260
-m=439,1260
-l=439,1260
+h=445,1260
+m=445,1260
+l=445,1260

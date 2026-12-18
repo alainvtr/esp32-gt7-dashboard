@@ -1,6 +1,6 @@
 id=3185
 name=4C Gr.3
-ver=1.72
+ver=1.73
 grp=3
 dt=MR
 rpm_pwr=8000

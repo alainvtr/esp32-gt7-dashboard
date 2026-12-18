@@ -1,6 +1,6 @@
 id=1040
 name=Ford GT LM Race Car Spec II
-ver=1.72
+ver=1.73
 grp=3
 dt=MR
 rpm_pwr=6500

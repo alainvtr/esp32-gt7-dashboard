@@ -1,6 +1,6 @@
 id=3224
 name=Mercedes-AMG GT3 '16
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=6700

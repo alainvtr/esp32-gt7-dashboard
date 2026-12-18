@@ -1,6 +1,6 @@
 id=296
 name=787B '91
-ver=1.72
+ver=1.73
 grp=1
 dt=MR
 rpm_pwr=9100

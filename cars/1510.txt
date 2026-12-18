@@ -1,6 +1,6 @@
 id=1510
 name=NSX GT500 '08
-ver=1.72
+ver=1.73
 grp=2
 dt=MR
 rpm_pwr=7500

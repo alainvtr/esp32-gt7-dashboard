@@ -1,11 +1,11 @@
 id=3352
 name=GR Supra Racing Concept '18
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=6800
 rpm_trq=6000
 bal_f=52
-h=474,1243
-m=474,1243
+h=468,1243
+m=468,1243
 l=474,1243

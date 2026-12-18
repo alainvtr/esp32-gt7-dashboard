@@ -1,6 +1,6 @@
 id=3187
 name=Alpine VGT '17
-ver=1.72
+ver=1.73
 grp=1
 dt=RR
 rpm_pwr=8000

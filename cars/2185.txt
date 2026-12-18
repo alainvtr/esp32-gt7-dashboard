@@ -1,6 +1,6 @@
 id=2185
 name=Lancer Evolution Final Gr.3
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=7000

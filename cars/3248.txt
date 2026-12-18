@@ -1,6 +1,6 @@
 id=3248
 name=GT by Citroën Gr.4
-ver=1.72
+ver=1.73
 grp=4
 dt=MR
 rpm_pwr=8500

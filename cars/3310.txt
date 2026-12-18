@@ -1,6 +1,6 @@
 id=3310
 name=Cayman GT4 Clubsport '16
-ver=1.72
+ver=1.73
 grp=4
 dt=MR
 rpm_pwr=7500

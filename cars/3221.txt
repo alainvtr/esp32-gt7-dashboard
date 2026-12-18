@@ -1,6 +1,6 @@
 id=3221
 name=M6 GT3 Sprint Model '16
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=6100

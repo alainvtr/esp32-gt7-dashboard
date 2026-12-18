@@ -1,6 +1,6 @@
 id=3419
 name=RX-VISION GT3 CONCEPT
-ver=1.72
+ver=1.73
 grp=3
 dt=FR
 rpm_pwr=8900

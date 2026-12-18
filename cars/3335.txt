@@ -1,6 +1,6 @@
 id=3335
 name=McLaren VGT (Gr.1)
-ver=1.72
+ver=1.73
 grp=1
 dt=MR
 rpm_pwr=8000

@@ -1,6 +1,6 @@
 id=2101
 name=TS030 Hybrid '12
-ver=1.72
+ver=1.73
 grp=1
 dt=MR
 rpm_pwr=10000

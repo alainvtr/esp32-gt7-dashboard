@@ -1,6 +1,6 @@
 id=3311
 name=911 RSR (991) '17
-ver=1.72
+ver=1.73
 grp=3
 dt=MR
 rpm_pwr=8100
